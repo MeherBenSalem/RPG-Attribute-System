@@ -2,77 +2,58 @@ package tn.nightbeam.ras.procedures;
 
 import tn.nightbeam.ras.platform.Services;
 import tn.nightbeam.ras.network.PlayerVariables;
-import tn.nightbeam.ras.platform.Services;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.entity.Entity;
 
 public class AddPointsAttributeGenericProcedure {
     public static void execute(LevelAccessor world, Entity entity, int attributeId) {
-        if (entity == null)
+        if (!(entity instanceof net.minecraft.world.entity.player.Player player) || world.isClientSide()) {
             return;
+        }
 
-        if (!world.isClientSide()) {
-            String filename = "attribute_" + attributeId;
-            PlayerVariables vars = Services.PLATFORM.getPlayerVariables(entity);
+        String filename = "attribute_" + attributeId;
+        PlayerVariables vars = Services.PLATFORM.getPlayerVariables(player);
 
-            // Access attribute value by ID
-            double currentAttributeValue = getAttributeValue(vars, attributeId);
+        double currentAttributeValue = getAttributeValue(vars, attributeId);
 
-            for (int index0 = 0; index0 < (int) vars.modifier; index0++) {
-                tn.nightbeam.ras.Constants.LOG.info(
-                        "AddPoints: EntityID: {}, VarsHash: {}, SparePoints: {}, CurrentValue: {}", entity.getId(),
-                        System.identityHashCode(vars), vars.SparePoints, currentAttributeValue);
-                if (vars.SparePoints >= 1 && currentAttributeValue < Services.CONFIG.getNumberValue("ras/attributes",
-                        filename, "max_level")) {
+        for (int index0 = 0; index0 < (int) vars.modifier; index0++) {
+            tn.nightbeam.ras.Constants.LOG.info(
+                    "AddPoints: EntityID={}, Player={}, VarsHash={}, SparePoints={}, CurrentValue={}",
+                    player.getId(), player.getName().getString(), System.identityHashCode(vars), vars.SparePoints,
+                    currentAttributeValue);
+            if (vars.SparePoints >= 1 && currentAttributeValue < Services.CONFIG.getNumberValue("ras/attributes",
+                    filename, "max_level")) {
 
-                    // Execute Command if configured
-                    Entity _ent = entity;
-                        ProcedureCommandHelper.executeAsEntity(_ent,
-                            Services.CONFIG.getStringValue("ras/attributes", filename, "on_level_event"));
+                ProcedureCommandHelper.executeAsEntity(player,
+                        Services.CONFIG.getStringValue("ras/attributes", filename, "on_level_event"));
 
-                    // Decrement Spare Points
-                    vars.SparePoints = vars.SparePoints - 1;
-                    Services.PLATFORM.syncPlayerVariables(vars, entity);
+                vars.SparePoints = vars.SparePoints - 1;
+                Services.PLATFORM.syncPlayerVariables(vars, player);
 
-                    // Update Attribute Value
-                    double newValue = currentAttributeValue
-                            + Services.CONFIG.getNumberValue("ras/attributes", filename, "base_value_per_point");
-                    setAttributeValue(vars, attributeId, newValue);
-                    Services.PLATFORM.syncPlayerVariables(vars, entity);
+                double newValue = currentAttributeValue
+                        + Services.CONFIG.getNumberValue("ras/attributes", filename, "base_value_per_point");
+                setAttributeValue(vars, attributeId, newValue);
+                Services.PLATFORM.syncPlayerVariables(vars, player);
 
-                    // Increment Level (wait, is 'Level' global or per attribute? The original code
-                    // did 'vars.Level + 1')
-                    // Original: Services.PLATFORM.getPlayerVariables(entity).Level + 1;
-                    // It seems to be a global level? Or attribute level?
-                    // "Level" field in PlayerVariables usually implies Character Level or Total
-                    // Level.
-                    // But here it increments PER POINT? "Level up" logic? Use the generic 'Level'
-                    // field.
-                    Services.PLATFORM.syncPlayerVariables(vars, entity);
+                Services.PLATFORM.syncPlayerVariables(vars, player);
 
-                    // Update RPG_LEVEL attribute
-                    if (entity instanceof net.minecraft.world.entity.LivingEntity _livingEntity
-                            && _livingEntity.getAttributes()
-                                    .hasAttribute(net.minecraft.core.Holder.direct(
-                                            tn.nightbeam.ras.init.RpgAttributeSystemModAttributes.RPG_LEVEL.get()))) {
-                        _livingEntity
-                                .getAttribute(net.minecraft.core.Holder
-                                        .direct(tn.nightbeam.ras.init.RpgAttributeSystemModAttributes.RPG_LEVEL.get()))
-                                .setBaseValue(vars.Level);
-                    }
-
-                    // Apply effects for THIS attribute
-                    OnPlayerSpawnAttributeGenericProcedure.execute(entity, attributeId);
-
-                    // Refetch value for loop condition safety (though vars reference is same object
-                    // usually)
-                    currentAttributeValue = getAttributeValue(vars, attributeId);
-                } else {
-                    tn.nightbeam.ras.Constants.LOG.info(
-                            "AddPointsAttributeGenericProcedure: Cannot add point. SparePoints={}, CurrentVal={}, Max={}",
-                            vars.SparePoints, currentAttributeValue,
-                            Services.CONFIG.getNumberValue("ras/attributes", filename, "max_level"));
+                if (player instanceof net.minecraft.world.entity.LivingEntity livingEntity
+                        && livingEntity.getAttributes()
+                                .hasAttribute(net.minecraft.core.Holder.direct(
+                                        tn.nightbeam.ras.init.RpgAttributeSystemModAttributes.RPG_LEVEL.get()))) {
+                    livingEntity
+                            .getAttribute(net.minecraft.core.Holder
+                                    .direct(tn.nightbeam.ras.init.RpgAttributeSystemModAttributes.RPG_LEVEL.get()))
+                            .setBaseValue(vars.Level);
                 }
+
+                OnPlayerSpawnAttributeGenericProcedure.execute(player, attributeId);
+                currentAttributeValue = getAttributeValue(vars, attributeId);
+            } else {
+                tn.nightbeam.ras.Constants.LOG.info(
+                        "AddPointsAttributeGenericProcedure: Cannot add point. SparePoints={}, CurrentVal={}, Max={}",
+                        vars.SparePoints, currentAttributeValue,
+                        Services.CONFIG.getNumberValue("ras/attributes", filename, "max_level"));
             }
         }
     }

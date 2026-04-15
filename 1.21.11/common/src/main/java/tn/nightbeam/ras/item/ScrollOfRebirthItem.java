@@ -41,8 +41,9 @@ public class ScrollOfRebirthItem extends Item {
 
     @Override
     public InteractionResult use(Level world, Player entity, InteractionHand hand) {
-        InteractionResult ar = super.use(world, entity, hand);
-        OnOrbResetProcedure.execute(entity);
-        return ar;
+        if (!world.isClientSide()) {
+            OnOrbResetProcedure.execute(entity);
+        }
+        return InteractionResult.SUCCESS;
     }
 }
