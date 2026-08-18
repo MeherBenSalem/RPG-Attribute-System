@@ -7,6 +7,9 @@ public final class PixelRpgBookLayout {
     public static final int TAB_WIDTH = 32;
     public static final int DESIGN_WIDTH = BOOK_WIDTH + TAB_WIDTH;
     public static final int DESIGN_HEIGHT = BOOK_HEIGHT;
+    private static final float VIEWPORT_WIDTH_RATIO = 0.76F;
+    private static final float VIEWPORT_HEIGHT_RATIO = 0.84F;
+    private static final int MIN_MARGIN = 6;
 
     private int panelWidth = DESIGN_WIDTH;
     private int panelHeight = DESIGN_HEIGHT;
@@ -15,8 +18,12 @@ public final class PixelRpgBookLayout {
     private float scale = 1.0F;
 
     public void update(int screenWidth, int screenHeight) {
-        float widthScale = Math.max(1, screenWidth - 8) / (float) DESIGN_WIDTH;
-        float heightScale = Math.max(1, screenHeight - 8) / (float) DESIGN_HEIGHT;
+        int availableWidth = Math.max(1, Math.min(screenWidth - MIN_MARGIN * 2,
+                Math.round(screenWidth * VIEWPORT_WIDTH_RATIO)));
+        int availableHeight = Math.max(1, Math.min(screenHeight - MIN_MARGIN * 2,
+                Math.round(screenHeight * VIEWPORT_HEIGHT_RATIO)));
+        float widthScale = availableWidth / (float) DESIGN_WIDTH;
+        float heightScale = availableHeight / (float) DESIGN_HEIGHT;
         scale = Math.min(1.0F, Math.min(widthScale, heightScale));
         panelWidth = Math.max(1, Math.round(DESIGN_WIDTH * scale));
         panelHeight = Math.max(1, Math.round(DESIGN_HEIGHT * scale));
