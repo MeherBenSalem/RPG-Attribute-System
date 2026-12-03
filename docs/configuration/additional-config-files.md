@@ -462,7 +462,7 @@ Master toggle for the item lock system. When `true`, players cannot use items in
 | **Type** | Boolean |
 | **Default** | `true` |
 
-When `true`, locked items show a tooltip indicating the attribute and level required. Green if met, red if not (1.21.1+ / 26.2). On 1.20.1, the lock line appears only when the requirement is **not** met.
+When `true`, locked items show a tooltip with the exact requirement, for example "Requires Attack Power 2.5" or "Requires 10 Attack Speed points" (5.1.4+: numbers are no longer rounded down). Green if met, red if not with the colored tooltip style; with the legacy style, the lock line appears only when the requirement is **not** met. An item with several locks lists each one.
 
 **Multiplayer impact:** Synced from the **server** config on join (4.1.1+). Re-join after changing it on the server. Clients no longer need a matching local `items_lock.json` for tooltips.
 
@@ -477,7 +477,14 @@ Format: `[item]ITEM_ID[itemEnd][attribute]ATTRIBUTE_ID[attributeEnd][level]REQUI
 
 - `ITEM_ID` — Full item registry name (e.g., `minecraft:diamond_sword`, or a modded id such as `weaponexpanded:ruby_sword`)
 - `ATTRIBUTE_ID` — The attribute number to check (e.g., `2` for Attack Power)
-- `REQUIRED_LEVEL` — The minimum attribute value required
+- `REQUIRED_LEVEL` — The minimum attribute **value** required, the number the stats menu shows (for example Agility 0.12 movement speed)
+
+**Points format (5.1.4+):** `[item]ITEM_ID[itemEnd][attribute]ATTRIBUTE_ID[attributeEnd][points]REQUIRED_POINTS[pointsEnd]`
+
+- `REQUIRED_POINTS` — The minimum number of points invested in the attribute, whatever each point adds. Use this for attributes whose value is a small decimal (Agility, Attack Speed, Fortitude), where a value lock written as a point count could never be reached.
+- An entry can carry both `[level]` and `[points]`; the player then needs both.
+
+**Armor:** locked armor can't be worn. It is taken off on the server whichever way it was put on (inventory, dispenser, command) or when a respec drops the player below the requirement, and goes back to the inventory or drops when the inventory is full.
 
 **Default entries:**
 
@@ -499,7 +506,8 @@ Format: `[item]ITEM_ID[itemEnd][attribute]ATTRIBUTE_ID[attributeEnd][level]REQUI
 [
   "[item]minecraft:bow[itemEnd][attribute]2[attributeEnd][level]5[levelEnd]",
   "[item]minecraft:trident[itemEnd][attribute]2[attributeEnd][level]15[levelEnd]",
-  "[item]weaponexpanded:ruby_sword[itemEnd][attribute]2[attributeEnd][level]20[levelEnd]"
+  "[item]weaponexpanded:ruby_sword[itemEnd][attribute]2[attributeEnd][level]20[levelEnd]",
+  "[item]mymod:cursed_bow[itemEnd][attribute]3[attributeEnd][points]10[pointsEnd]"
 ]
 ```
 

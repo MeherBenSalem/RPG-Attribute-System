@@ -34,55 +34,12 @@ public class ItemUseLockProcedure {
 	private static void execute(@Nullable Event event, Entity entity) {
 		if (entity == null)
 			return;
-		boolean cancelEvent = false;
-		double attribute = 0;
-		double level = 0;
-		String iterrator = "";
-		if (JaumlConfigLib.getBooleanValue("ras", "items_lock", "enabled")) {
-			for (String iterator : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-				iterrator = iterator;
-				if ((iterrator.substring((int) (iterrator.indexOf("[item]") + 6), (int) iterrator.indexOf("[itemEnd]")))
-						.equals(ForgeRegistries.ITEMS
-								.getKey((entity instanceof LivingEntity _entUseItem4 ? _entUseItem4.getUseItem()
-										: ItemStack.EMPTY).getItem())
-								.toString())) {
-					attribute = new Object() {
-						double convert(String s) {
-							try {
-								return Double.parseDouble(s.trim());
-							} catch (Exception e) {
-							}
-							return 0;
-						}
-					}.convert(iterrator.substring((int) (iterrator.indexOf("[attribute]") + 11),
-							(int) iterrator.indexOf("[attributeEnd]")));
-					level = new Object() {
-						double convert(String s) {
-							try {
-								return Double.parseDouble(s.trim());
-							} catch (Exception e) {
-							}
-							return 0;
-						}
-					}.convert(iterrator.substring((int) (iterrator.indexOf("[level]") + 7),
-							(int) iterrator.indexOf("[levelEnd]")));
-					cancelEvent = false;
-					// Dynamic attribute check
-					int attrId = (int) attribute;
-					if (attrId > 0
-							&& level > tn.nightbeam.ras.util.AttributeManager.getAttributeValue(entity, attrId)) {
-						cancelEvent = true;
-					}
-					if (cancelEvent) {
-						if (entity instanceof Player _player && !_player.level().isClientSide())
-							_player.displayClientMessage(Component.literal("\u00A74you can't use this item"), true);
-						if (event != null && event.isCancelable()) {
-							event.setCanceled(true);
-						}
-						break;
-					}
-				}
-			}
+		if (entity instanceof Player _player && tn.nightbeam.ras.util.ItemLocks.isLocked(_player,
+				event instanceof LivingEntityUseItemEvent _use ? _use.getItem() : _player.getUseItem())) {
+			if (!_player.level().isClientSide())
+				_player.displayClientMessage(Component.literal("\u00A74you can't use this item"), true);
+			if (event != null && event.isCancelable())
+				event.setCanceled(true);
 		}
 	}
 }

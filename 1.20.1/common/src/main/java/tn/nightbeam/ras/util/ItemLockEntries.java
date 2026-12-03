@@ -9,7 +9,8 @@ import tn.nightbeam.ras.platform.Services;
 
 /**
  * The {@code items_lock.json} entries that are well formed:
- * {@code [item]id[itemEnd][attribute]n[attributeEnd][level]n[levelEnd]}.
+ * {@code [item]id[itemEnd][attribute]n[attributeEnd][level]n[levelEnd]} or, to require invested points instead of the
+ * attribute's value, {@code [item]id[itemEnd][attribute]n[attributeEnd][points]n[pointsEnd]} (see {@link ItemLockRule}).
  *
  * <p>Every reader cuts entries apart with {@code indexOf}/{@code substring}, so one entry missing a tag (for example
  * {@code [item]...[itemEnd][level]12[levelEnd]} without {@code [attribute]}) threw on every block break, use and
@@ -17,8 +18,6 @@ import tn.nightbeam.ras.platform.Services;
  * logged once each.
  */
 public final class ItemLockEntries {
-    private static final String[][] TAGS = {
-            {"[item]", "[itemEnd]"}, {"[attribute]", "[attributeEnd]"}, {"[level]", "[levelEnd]"}};
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
     private ItemLockEntries() {
@@ -31,23 +30,14 @@ public final class ItemLockEntries {
                 valid.add(entry);
             } else if (entry != null && WARNED.add(entry)) {
                 Constants.LOG.warn("RAS items_lock: ignoring malformed entry \"{}\". Expected "
-                        + "[item]namespace:id[itemEnd][attribute]number[attributeEnd][level]number[levelEnd]", entry);
+                        + "[item]namespace:id[itemEnd][attribute]number[attributeEnd][level]number[levelEnd] "
+                        + "or [points]number[pointsEnd] in place of [level]", entry);
             }
         }
         return valid;
     }
 
     static boolean isValid(String entry) {
-        if (entry == null) {
-            return false;
-        }
-        for (String[] tag : TAGS) {
-            int start = entry.indexOf(tag[0]);
-            int end = entry.indexOf(tag[1]);
-            if (start < 0 || end < start + tag[0].length()) {
-                return false;
-            }
-        }
-        return true;
+        return ItemLockRule.parse(entry) != null;
     }
 }

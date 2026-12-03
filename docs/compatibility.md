@@ -1,13 +1,13 @@
 # Compatibility
 
-## Current source targets (5.1.3)
+## Current source targets (5.1.4)
 
 | Minecraft | Fabric | Forge | NeoForge | Java | Source Version |
 |-----------|--------|-------|----------|------|-------------|
-| **1.20.1** | ✅ | ✅ | — | 17 | 5.1.3 |
-| **1.21.1** | ✅ | — | ✅ | 21 | 5.1.3 |
-| **26.2** | ✅ | — | ✅ | 25 | 5.1.3 |
-| **26.3** | ✅ | — | ✅ | 25 | 5.1.3 |
+| **1.20.1** | ✅ | ✅ | — | 17 | 5.1.4 |
+| **1.21.1** | ✅ | — | ✅ | 21 | 5.1.4 |
+| **26.2** | ✅ | — | ✅ | 25 | 5.1.4 |
+| **26.3** | ✅ | — | ✅ | 25 | 5.1.4 |
 
 There is **no Forge jar** for 1.21.1, 26.2, or 26.3. If CurseForge lists “Forge” on a file named `-neoforge-`, that label is wrong — install NeoForge. RAS is not a Paper/Folia plugin.
 

@@ -40,59 +40,12 @@ public class DisableEntityAttackProcedure {
 	private static void execute(@Nullable Event event, Entity sourceentity) {
 		if (sourceentity == null)
 			return;
-		boolean cancelEvent = false;
-		double attribute = 0;
-		double level = 0;
-		String iterrator = "";
-		if (JaumlConfigLib.getBooleanValue("ras", "items_lock", "enabled")) {
-			if (sourceentity instanceof Player) {
-				for (String iterator : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-					iterrator = iterator;
-					if ((iterrator.substring((int) (iterrator.indexOf("[item]") + 6),
-							(int) iterrator.indexOf("[itemEnd]")))
-							.equals(ForgeRegistries.ITEMS
-									.getKey((sourceentity instanceof LivingEntity _livEnt ? _livEnt.getMainHandItem()
-											: ItemStack.EMPTY).getItem())
-									.toString())) {
-						attribute = new Object() {
-							double convert(String s) {
-								try {
-									return Double.parseDouble(s.trim());
-								} catch (Exception e) {
-								}
-								return 0;
-							}
-						}.convert(iterrator.substring((int) (iterrator.indexOf("[attribute]") + 11),
-								(int) iterrator.indexOf("[attributeEnd]")));
-						level = new Object() {
-							double convert(String s) {
-								try {
-									return Double.parseDouble(s.trim());
-								} catch (Exception e) {
-								}
-								return 0;
-							}
-						}.convert(iterrator.substring((int) (iterrator.indexOf("[level]") + 7),
-								(int) iterrator.indexOf("[levelEnd]")));
-						cancelEvent = false;
-						// Dynamic attribute check
-						int attrId = (int) attribute;
-						if (attrId > 0 && level > tn.nightbeam.ras.util.AttributeManager.getAttributeValue(sourceentity,
-								attrId)) {
-							cancelEvent = true;
-						}
-						if (cancelEvent) {
-							if (sourceentity instanceof Player _player && !_player.level().isClientSide())
-								_player.displayClientMessage(
-										Component.literal("\u00A74you can't attack using this item"), true);
-							if (event != null && event.isCancelable()) {
-								event.setCanceled(true);
-							}
-							break;
-						}
-					}
-				}
-			}
+		if (sourceentity instanceof Player _player
+				&& tn.nightbeam.ras.util.ItemLocks.isLocked(_player, _player.getMainHandItem())) {
+			if (!_player.level().isClientSide())
+				_player.displayClientMessage(Component.literal("\u00A74you can't attack using this item"), true);
+			if (event != null && event.isCancelable())
+				event.setCanceled(true);
 		}
 	}
 }
