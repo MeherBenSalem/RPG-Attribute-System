@@ -62,5 +62,12 @@ tasks.register('rasGuiLayoutTest', JavaExec) {
 }
 tasks.named('check') { dependsOn 'rasGuiLayoutTest' }
 
+tasks.register('itemLockRuleTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'tn.nightbeam.ras.util.ItemLockRuleTest'
+}
+tasks.named('check') { dependsOn 'itemLockRuleTest' }
+
 // Minecraft exposes Gson to production compilation but not the test runtime.
 dependencies { testImplementation 'com.google.code.gson:gson:2.11.0' }

@@ -101,110 +101,29 @@ public class NeoForgeEvents {
         }
     }
 
-    // Helper to check if an item is locked for the player
     private static boolean isItemLocked(net.minecraft.world.item.ItemStack itemStack,
             net.minecraft.world.entity.player.Player player) {
-        if (player == null || itemStack.isEmpty())
-            return false;
-
-        if (Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled")) {
-            String heldItemKey = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(itemStack.getItem())
-                    .toString();
-            String iterrator = "";
-
-            for (String iterator : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-                iterrator = iterator;
-                // Parse Logic: "[item]...[itemEnd]"
-                String itemKey = iterrator.substring((int) (iterrator.indexOf("[item]") + 6),
-                        (int) iterrator.indexOf("[itemEnd]"));
-
-                if (itemKey.equals(heldItemKey)) {
-                    // Extract Attribute requirement
-                    double attribute = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterrator.substring((int) (iterrator.indexOf("[attribute]") + 11),
-                            (int) iterrator.indexOf("[attributeEnd]")));
-
-                    // Extract Level requirement
-                    double level = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterrator.substring((int) (iterrator.indexOf("[level]") + 7),
-                            (int) iterrator.indexOf("[levelEnd]")));
-
-                    // Check requirement
-                    PlayerVariables vars = Services.PLATFORM.getPlayerVariables(player);
-                    int attrId = (int) attribute;
-                    String key = "attribute_" + attrId;
-                    double currentVal = vars.attributes.getOrDefault(key, 0.0);
-
-                    if (level > currentVal) {
-                        return true; // Locked
-                    }
-                }
-            }
-        }
-        return false;
+        return tn.nightbeam.ras.util.ItemLocks.isLocked(player, itemStack);
     }
 
+    // The block itself or the tool in the main hand can be locked.
     private static boolean shouldCancelBlockBreak(net.minecraft.world.level.block.state.BlockState blockstate,
             net.minecraft.world.entity.player.Player entity) {
-        if (entity == null)
+        if (entity == null || blockstate == null) {
             return false;
+        }
+        return isItemLocked(entity.getMainHandItem(), entity) || tn.nightbeam.ras.util.ItemLocks.isLocked(entity,
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(blockstate.getBlock()).toString());
+    }
 
-        // Check main hand item lock
-        if (isItemLocked(entity.getMainHandItem(), entity))
-            return true;
-
-        if (Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled")) {
-            String blockKey = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(blockstate.getBlock())
-                    .toString();
-            for (String iterator : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-                String itemKey = iterator.substring((int) (iterator.indexOf("[item]") + 6),
-                        (int) iterator.indexOf("[itemEnd]"));
-
-                if (itemKey.equals(blockKey)) {
-                    double attribute = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterator.substring((int) (iterator.indexOf("[attribute]") + 11),
-                            (int) iterator.indexOf("[attributeEnd]")));
-                    double level = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterator.substring((int) (iterator.indexOf("[level]") + 7),
-                            (int) iterator.indexOf("[levelEnd]")));
-
-                    PlayerVariables vars = Services.PLATFORM.getPlayerVariables(entity);
-                    int attrId = (int) attribute;
-                    String key = "attribute_" + attrId;
-                    double currentVal = vars.attributes.getOrDefault(key, 0.0);
-                    if (level > currentVal)
-                        return true;
-                }
+    // Locked armor comes off whichever way it was put on (inventory, dispenser, command).
+    @SubscribeEvent
+    public static void onServerTickArmorLocks(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            if (player.tickCount % 5 == 0 && tn.nightbeam.ras.util.ItemLocks.removeLockedArmor(player)) {
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.literal("\u00A74You can't wear this item yet"), true);
             }
         }
-        return false;
     }
 }

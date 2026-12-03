@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import tn.nightbeam.ras.platform.Services;
+import tn.nightbeam.ras.util.ItemLocks;
 import tn.nightbeam.ras.network.PlayerVariables;
 import tn.nightbeam.ras.procedures.OnPlayerSpawnProcedure;
 import tn.nightbeam.ras.procedures.GameplayRulesProcedure;
@@ -40,79 +41,22 @@ public class FabricRpgAttributeSystemModEvents {
         }
     }
 
-    private static double parseDoubleBetween(String value, String start, String end) {
-        try {
-            if (value == null || !value.contains(start) || !value.contains(end)) {
-                return 0;
-            }
-            return Double.parseDouble(value.substring(value.indexOf(start) + start.length(), value.indexOf(end)).trim());
-        } catch (Exception ignored) {
-            return 0;
-        }
-    }
-
-    private static String parseStringBetween(String value, String start, String end) {
-        if (value == null || !value.contains(start) || !value.contains(end)) {
-            return "";
-        }
-        return value.substring(value.indexOf(start) + start.length(), value.indexOf(end));
-    }
-
-    private static boolean playerMeetsRequirement(Player player, String entry) {
-        int attrId = (int) parseDoubleBetween(entry, "[attribute]", "[attributeEnd]");
-        double level = parseDoubleBetween(entry, "[level]", "[levelEnd]");
-        if (attrId <= 0) {
-            return false;
-        }
-        PlayerVariables vars = Services.PLATFORM.getPlayerVariables(player);
-        double currentVal = vars.attributes.getOrDefault("attribute_" + attrId, 0.0);
-        return currentVal >= level;
-    }
-
     private static boolean isLockedItem(Player player, ItemStack stack) {
-        if (player == null || stack == null || stack.isEmpty() || !isItemsLockEnabled()) {
-            return false;
-        }
-        String itemKey = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        for (String entry : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-            if (itemKey.equals(parseStringBetween(entry, "[item]", "[itemEnd]"))
-                    && !playerMeetsRequirement(player, entry)) {
-                return true;
-            }
-        }
-        return false;
+        return ItemLocks.isLocked(player, stack);
     }
 
+    // The block itself or the tool in the main hand can be locked.
     private static boolean shouldCancelBlockBreak(BlockState blockstate, Player player) {
-        if (player == null || blockstate == null || !isItemsLockEnabled()) {
+        if (player == null || blockstate == null) {
             return false;
         }
-        String blockKey = BuiltInRegistries.BLOCK.getKey(blockstate.getBlock()).toString();
-        String heldItemKey = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).toString();
-        for (String entry : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-            String configuredKey = parseStringBetween(entry, "[item]", "[itemEnd]");
-            if ((configuredKey.equals(blockKey) || configuredKey.equals(heldItemKey))
-                    && !playerMeetsRequirement(player, entry)) {
-                return true;
-            }
-        }
-        return false;
+        return isLockedItem(player, player.getMainHandItem())
+                || ItemLocks.isLocked(player, BuiltInRegistries.BLOCK.getKey(blockstate.getBlock()).toString());
     }
 
     private static void removeLockedArmor(Player player) {
-        if (player == null || player.level().isClientSide() || !isItemsLockEnabled()) {
-            return;
-        }
-        for (EquipmentSlot slot : ARMOR_SLOTS) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (isLockedItem(player, stack)) {
-                ItemStack removed = stack.copy();
-                player.setItemSlot(slot, ItemStack.EMPTY);
-                if (!player.getInventory().add(removed)) {
-                    player.drop(removed, false);
-                }
-                sendItemLockMessage(player, "\u00A74you can't use this item");
-            }
+        if (player.tickCount % 5 == 0 && ItemLocks.removeLockedArmor(player)) {
+            sendItemLockMessage(player, "\u00A74You can't wear this item yet");
         }
     }
 

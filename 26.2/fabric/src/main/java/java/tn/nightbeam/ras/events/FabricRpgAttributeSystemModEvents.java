@@ -1,6 +1,7 @@
 package tn.nightbeam.ras.events;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -13,6 +14,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 
 import tn.nightbeam.ras.platform.Services;
+import tn.nightbeam.ras.util.ItemLocks;
 import tn.nightbeam.ras.network.PlayerVariables;
 import tn.nightbeam.ras.procedures.OnPlayerSpawnProcedure;
 import tn.nightbeam.ras.procedures.GiveXpCmdProcedure;
@@ -23,122 +25,17 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 
 public class FabricRpgAttributeSystemModEvents {
 
-    // Helper to check if an item is locked for the player
     private static boolean isItemLocked(ItemStack itemStack, Player player) {
-        if (player == null || itemStack.isEmpty())
-            return false;
-
-        if (Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled")) {
-            String heldItemKey = BuiltInRegistries.ITEM.getKey(itemStack.getItem()).toString();
-            String iterrator = "";
-
-            for (String iterator : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-                iterrator = iterator;
-                // Parse Logic: "[item]...[itemEnd]"
-                String itemKey = iterrator.substring((int) (iterrator.indexOf("[item]") + 6),
-                        (int) iterrator.indexOf("[itemEnd]"));
-
-                if (itemKey.equals(heldItemKey)) {
-                    // Extract Attribute requirement
-                    double attribute = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterrator.substring((int) (iterrator.indexOf("[attribute]") + 11),
-                            (int) iterrator.indexOf("[attributeEnd]")));
-
-                    // Extract Level requirement
-                    double level = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterrator.substring((int) (iterrator.indexOf("[level]") + 7),
-                            (int) iterrator.indexOf("[levelEnd]")));
-
-                    // Check requirement
-                    PlayerVariables vars = Services.PLATFORM.getPlayerVariables(player);
-                    int attrId = (int) attribute;
-                    String key = "attribute_" + attrId;
-                    double currentVal = vars.attributes.getOrDefault(key, 0.0);
-
-                    if (level > currentVal) {
-                        return true; // Locked
-                    }
-                }
-            }
-        }
-        return false;
+        return ItemLocks.isLocked(player, itemStack);
     }
 
-    // Ported from DisableBlockBreakProcedure, updated to use helper
+    // The block itself or the tool in the main hand can be locked.
     private static boolean shouldCancelBlockBreak(BlockState blockstate, Player entity) {
-        if (entity == null)
+        if (entity == null || blockstate == null) {
             return false;
-
-        // Check main hand item lock
-        if (isItemLocked(entity.getMainHandItem(), entity))
-            return true;
-
-        if (Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled")) {
-            // Block specific check from config list (treating block as item key)
-            String blockKey = BuiltInRegistries.BLOCK.getKey(blockstate.getBlock()).toString();
-            // Reuse the list iteration for block keys basically
-            for (String iterator : tn.nightbeam.ras.util.ItemLockEntries.itemsList()) {
-                String itemKey = iterator.substring((int) (iterator.indexOf("[item]") + 6),
-                        (int) iterator.indexOf("[itemEnd]"));
-
-                if (itemKey.equals(blockKey)) {
-                    // Check requirement logic (same as isItemLocked but for blockKey)
-                    // ... for simplicity/speed, we could refactor more, but let's stick to the
-                    // reliable list loop if blockKey matches
-                    // Actually, isItemLocked logic works on ITEMS. Blocks in the list are treated
-                    // as items?
-                    // The original code checked: if (itemKey.equals(blockKey) ||
-                    // itemKey.equals(heldItemKey))
-                    // So yes, we need to check if the BLOCK is restricted too.
-
-                    // We can't easily pass a BlockState to isItemLocked if it expects ItemStack.
-                    // But we can check requirements manually here for the block.
-
-                    double attribute = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterator.substring((int) (iterator.indexOf("[attribute]") + 11),
-                            (int) iterator.indexOf("[attributeEnd]")));
-                    double level = new Object() {
-                        double convert(String s) {
-                            try {
-                                return Double.parseDouble(s.trim());
-                            } catch (Exception e) {
-                            }
-                            return 0;
-                        }
-                    }.convert(iterator.substring((int) (iterator.indexOf("[level]") + 7),
-                            (int) iterator.indexOf("[levelEnd]")));
-
-                    PlayerVariables vars = Services.PLATFORM.getPlayerVariables(entity);
-                    int attrId = (int) attribute;
-                    String key = "attribute_" + attrId;
-                    double currentVal = vars.attributes.getOrDefault(key, 0.0);
-                    if (level > currentVal)
-                        return true;
-                }
-            }
         }
-        return false;
+        return isItemLocked(entity.getMainHandItem(), entity)
+                || ItemLocks.isLocked(entity, BuiltInRegistries.BLOCK.getKey(blockstate.getBlock()).toString());
     }
 
     public static void register() {
@@ -190,6 +87,15 @@ public class FabricRpgAttributeSystemModEvents {
                 return false;
             }
             return true;
+        });
+
+        // Locked armor comes off whichever way it was put on (inventory, dispenser, command).
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (net.minecraft.server.level.ServerPlayer player : server.getPlayerList().getPlayers()) {
+                if (player.tickCount % 5 == 0 && ItemLocks.removeLockedArmor(player)) {
+                    player.sendOverlayMessage(Component.literal("\u00A74You can't wear this item yet"));
+                }
+            }
         });
 
         // Attack Entity Event (Left Click)
