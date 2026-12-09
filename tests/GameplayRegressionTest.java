@@ -23,6 +23,7 @@ public final class GameplayRegressionTest {
             testMigrationDeathAndFiniteAmounts();
             testServerAllocationGuard(args[0]);
             testAtomicCommit();
+            testHighLevelCurveIsCachedAndBlockBreaksStayCheap();
             System.out.println("PASS GameplayRegressionTest: " + checks + " assertions (actual config/gameplay source, test doubles)");
         } finally {
             try (var paths=Files.walk(directory)) { for(Path p:paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p); }
@@ -243,6 +244,45 @@ public final class GameplayRegressionTest {
         tn.nightbeam.ras.util.AttributeManager.DATA.clear();
     }
 
+    /** Level 300+ players made the server lag: every block broken re-ran the XP curve and synced stats. */
+    private static void testHighLevelCurveIsCachedAndBlockBreaksStayCheap() {
+        Services.CONFIG.setNumberValue("ras","settings","max_player_level",500);
+        Services.CONFIG.setNumberValue("ras","settings","exp_curve_max_level",500);
+        Services.CONFIG.setNumberValue("ras","settings","exp_curve_start_level",3);
+        Services.CONFIG.setNumberValue("ras","settings","exp_curve_first_level_xp",100);
+        Services.CONFIG.setNumberValue("ras","settings","exp_curve_default_scale",1.01);
+        Services.CONFIG.setStringArray("ras","settings","exp_curve_scale_intervals",List.of("[range]10-20[rangeEnd][scale]1.2[scaleEnd]"));
+        Services.CONFIG.setStringArray("ras","settings","exp_required_per_level",List.of("[level]5[levelEnd][xp]777[xpEnd]","[level]5[levelEnd][xp]1[xpEnd]"));
+        double requirement=100,total=0;
+        for(int level=1;level<=500;level++){
+            if(level>3)requirement=Math.max(1,Math.round(requirement*(level-1>=10&&level-1<=20?1.2:1.01)));
+            double expected=level==5?777:requirement;total+=expected;
+            eq(expected,LevelingService.getXpRequiredForLevel(level),"cached curve matches the old formula at level "+level);
+            eq(total,LevelingService.getTotalXpForLevel(level),"cached total matches the old sum at level "+level);
+        }
+        eq(total,LevelingService.getTotalXpForLevel(9999),"total stops at the max level");
+        Services.CONFIG.setNumberValue("ras","settings","exp_curve_first_level_xp",50);
+        eq(50,LevelingService.getXpRequiredForLevel(1),"changed settings rebuild the cached curve");
+        Services.CONFIG.setNumberValue("ras","settings","exp_curve_first_level_xp",100);
+
+        ServerPlayer miner=new ServerPlayer(new ServerLevel("minecraft:overworld"),0);
+        LevelingService.setTotalXp(miner,LevelingService.getTotalXpForLevel(330)+5);
+        eq(330,vars(miner).Level,"player reaches level 330");
+        net.minecraft.world.level.block.state.BlockState stone=new net.minecraft.world.level.block.state.BlockState();
+        Services.CONFIG.setBooleanValue("ras","blocks_lock","enabled",false);
+        int syncs=Services.PLATFORM.syncCount;long start=System.nanoTime();
+        for(int i=0;i<200;i++)check(!GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"unlocked block breaks");
+        check(Services.PLATFORM.syncCount==syncs,"breaking blocks with locks off sends no stats sync");
+        Services.CONFIG.setBooleanValue("ras","blocks_lock","enabled",true);
+        Services.CONFIG.setStringArray("ras","blocks_lock","blocks_list",List.of("[block]minecraft:stone[blockEnd][level]400[levelEnd]"));
+        for(int i=0;i<200;i++)check(GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"stone locked until level 400");
+        check(Services.PLATFORM.syncCount==syncs,"level checks on locked blocks send no sync when nothing changed");
+        Services.CONFIG.setStringArray("ras","blocks_lock","blocks_list",List.of("[block]minecraft:stone[blockEnd][level]300[levelEnd]"));
+        check(!GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"level 330 may break a level 300 block");
+        Services.CONFIG.setBooleanValue("ras","blocks_lock","enabled",false);
+        double seconds=(System.nanoTime()-start)/1e9;
+        check(seconds<5,"401 block checks at level 330 took "+seconds+"s");
+    }
     private static PlayerVariables vars(Entity entity){return Services.PLATFORM.getPlayerVariables(entity);}
     private static double sum(Entity... players){return Arrays.stream(players).mapToDouble(p->vars(p).totalXp).sum();}
     private static void eq(double expected,double actual,String label){check(Double.isFinite(actual)&&Math.abs(expected-actual)<=Math.max(1e-9,Math.abs(expected)*1e-12),label+": "+expected+" != "+actual);}

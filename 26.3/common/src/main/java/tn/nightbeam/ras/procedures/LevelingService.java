@@ -95,7 +95,15 @@ public class LevelingService {
         if (level <= 0) {
             return 0;
         }
+        XpCurve curve = curve();
+        if (level < curve.required.length) {
+            return curve.required[level];
+        }
+        return computeXpRequiredForLevel(level);
+    }
 
+    /** The curve worked out level by level, for levels past the cached table. */
+    private static double computeXpRequiredForLevel(int level) {
         double explicit = getExplicitXpRequirement(level);
         if (explicit > 0) {
             return explicit;
@@ -116,13 +124,39 @@ public class LevelingService {
     }
 
     public static double getTotalXpForLevel(int level) {
-        int maxLevel = getMaxLevel();
-        int targetLevel = Math.max(0, Math.min(level, maxLevel));
-        double total = 0;
-        for (int i = 1; i <= targetLevel; i++) {
+        XpCurve curve = curve();
+        int targetLevel = Math.max(0, Math.min(level, curve.maxLevel));
+        if (targetLevel < curve.total.length) {
+            return curve.total[targetLevel];
+        }
+        double total = curve.total[curve.total.length - 1];
+        for (int i = curve.total.length; i <= targetLevel; i++) {
             total += getXpRequiredForLevel(i);
         }
         return total;
+    }
+
+    /**
+     * Like initializeOrMigrate, but only sends the player's stats to their client when something changed. For
+     * checks that run often, such as every block broken or another mod asking for the level.
+     */
+    public static void ensureCurrent(Entity entity) {
+        if (entity == null || entity.level().isClientSide()) {
+            return;
+        }
+        PlayerVariables vars = Services.PLATFORM.getPlayerVariables(entity);
+        if (vars.totalXp < 0 || vars.pointsGrantedThroughLevel < 0) {
+            initializeOrMigrate(entity);
+            return;
+        }
+        double level = vars.Level;
+        double current = vars.currentXpTLevel;
+        double next = vars.nextevelXp;
+        recalculateDisplayFields(vars);
+        if (Double.compare(level, vars.Level) != 0 || Double.compare(current, vars.currentXpTLevel) != 0
+                || Double.compare(next, vars.nextevelXp) != 0) {
+            Services.PLATFORM.syncPlayerVariables(vars, entity);
+        }
     }
 
     private static void grantLevelPoints(Entity entity, PlayerVariables vars, double oldLevel) {
@@ -140,7 +174,7 @@ public class LevelingService {
     }
 
     private static void recalculateDisplayFields(PlayerVariables vars) {
-        int maxLevel = getMaxLevel();
+        int maxLevel = curve().maxLevel;
         double total = Math.max(0, vars.totalXp);
         int level = 0;
         double spentForLevel = 0;
@@ -190,6 +224,85 @@ public class LevelingService {
             return Math.max(1, maxPlayerLevel);
         }
         return Math.max(1, Math.min(maxPlayerLevel, curveMaxLevel));
+    }
+
+    /** Levels kept in the cached table. A curve longer than this works out the rest level by level. */
+    private static final int MAX_CACHED_LEVELS = 100_000;
+
+    /**
+     * The XP each level needs, worked out once for the current settings. Working it out again for every check
+     * cost about level squared config lookups, so a level 300 player made the server lag on every block broken.
+     */
+    private static final class XpCurve {
+        final int startLevel;
+        final double firstLevelXp;
+        final double defaultScale;
+        final int maxLevel;
+        final java.util.List<String> scaleIntervals;
+        final java.util.List<String> explicitLevels;
+        final double[] required;
+        final double[] total;
+
+        XpCurve(int startLevel, double firstLevelXp, double defaultScale, int maxLevel,
+                java.util.List<String> scaleIntervals, java.util.List<String> explicitLevels) {
+            this.startLevel = startLevel;
+            this.firstLevelXp = firstLevelXp;
+            this.defaultScale = defaultScale;
+            this.maxLevel = maxLevel;
+            this.scaleIntervals = java.util.List.copyOf(scaleIntervals);
+            this.explicitLevels = java.util.List.copyOf(explicitLevels);
+            int size = Math.min(maxLevel, MAX_CACHED_LEVELS) + 1;
+            java.util.Map<Integer, Double> explicit = new java.util.HashMap<>();
+            for (String entry : explicitLevels) {
+                if (!entry.contains("[level]") || !entry.contains("[levelEnd]") || !entry.contains("[xp]")
+                        || !entry.contains("[xpEnd]")) {
+                    continue;
+                }
+                explicit.putIfAbsent((int) parseDouble(entry, "[level]", "[levelEnd]"),
+                        parseDouble(entry, "[xp]", "[xpEnd]"));
+            }
+            required = new double[size];
+            total = new double[size];
+            double curveRequirement = firstLevelXp;
+            for (int level = 1; level < size; level++) {
+                if (level > startLevel) {
+                    curveRequirement = Math.max(1, Math.round(curveRequirement * getScaleForLevel(level - 1)));
+                }
+                double configured = explicit.getOrDefault(level, 0.0);
+                required[level] = configured > 0 ? configured : curveRequirement;
+                total[level] = total[level - 1] + required[level];
+            }
+        }
+
+        boolean matches(int startLevel, double firstLevelXp, double defaultScale, int maxLevel,
+                java.util.List<String> scaleIntervals, java.util.List<String> explicitLevels) {
+            return this.startLevel == startLevel && Double.compare(this.firstLevelXp, firstLevelXp) == 0
+                    && Double.compare(this.defaultScale, defaultScale) == 0 && this.maxLevel == maxLevel
+                    && this.scaleIntervals.equals(scaleIntervals) && this.explicitLevels.equals(explicitLevels);
+        }
+    }
+
+    private static volatile XpCurve cachedCurve;
+
+    /** The cached curve, rebuilt when any setting it is made from has changed. */
+    private static XpCurve curve() {
+        int startLevel = Math.max(1,
+                (int) Services.CONFIG.getNumberValue(SETTINGS_DIR, SETTINGS_FILE, "exp_curve_start_level"));
+        double firstLevelXp = Math.max(1,
+                Services.CONFIG.getNumberValue(SETTINGS_DIR, SETTINGS_FILE, "exp_curve_first_level_xp"));
+        double defaultScale = Services.CONFIG.getNumberValue(SETTINGS_DIR, SETTINGS_FILE, "exp_curve_default_scale");
+        int maxLevel = getMaxLevel();
+        java.util.List<String> scaleIntervals = Services.CONFIG.getArrayAsList(SETTINGS_DIR, SETTINGS_FILE,
+                "exp_curve_scale_intervals");
+        java.util.List<String> explicitLevels = Services.CONFIG.getArrayAsList(SETTINGS_DIR, SETTINGS_FILE,
+                "exp_required_per_level");
+        XpCurve curve = cachedCurve;
+        if (curve == null || !curve.matches(startLevel, firstLevelXp, defaultScale, maxLevel, scaleIntervals,
+                explicitLevels)) {
+            curve = new XpCurve(startLevel, firstLevelXp, defaultScale, maxLevel, scaleIntervals, explicitLevels);
+            cachedCurve = curve;
+        }
+        return curve;
     }
 
     private static double getExplicitXpRequirement(int level) {

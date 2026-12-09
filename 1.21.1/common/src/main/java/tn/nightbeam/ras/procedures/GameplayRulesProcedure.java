@@ -61,7 +61,9 @@ public class GameplayRulesProcedure {
     }
 
     public static boolean shouldCancelBlockBreak(BlockState state, Player player) {
-        return getRequiredBlockLevel(state, player) > getPlayerLevel(player);
+        // Most blocks have no level lock: skip the player's level and the stats sync for them.
+        int requiredLevel = getRequiredBlockLevel(state, player);
+        return requiredLevel > 0 && requiredLevel > getPlayerLevel(player);
     }
 
     public static void sendBlockRequirementMessage(BlockState state, Player player) {
@@ -96,7 +98,7 @@ public class GameplayRulesProcedure {
         if (player == null) {
             return 0;
         }
-        LevelingService.initializeOrMigrate(player);
+        LevelingService.ensureCurrent(player);
         return Services.PLATFORM.getPlayerVariables(player).Level;
     }
 

@@ -29,7 +29,7 @@ public final class RasApi {
         if (!(player instanceof ServerPlayer)) {
             return 0;
         }
-        LevelingService.initializeOrMigrate(player);
+        LevelingService.ensureCurrent(player);
         PlayerVariables vars = Services.PLATFORM.getPlayerVariables(player);
         return (int) Math.floor(vars.Level);
     }
@@ -39,7 +39,7 @@ public final class RasApi {
             return CombatSnapshot.EMPTY;
         }
         if (player instanceof ServerPlayer serverPlayer) {
-            LevelingService.initializeOrMigrate(serverPlayer);
+            LevelingService.ensureCurrent(serverPlayer);
         }
         int rpgLevel = readRpgLevel(living);
         return new CombatSnapshot(
