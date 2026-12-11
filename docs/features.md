@@ -90,7 +90,7 @@ A configurable HUD overlay showing your level, experience progress, unspent attr
 
 ## Multiplayer
 
-Full dedicated server support. XP sharing distributes kill VP to nearby players within a configurable radius. Config is server-authoritative — clients need no configuration. Player data syncs on join, respawn, and dimension change.
+Full dedicated server support. Every player's level shows under their name and in the player list (`show_level_on_nameplate`). XP sharing distributes kill VP to nearby players within a configurable radius. Config is server-authoritative — clients need no configuration. Player data syncs on join, respawn, and dimension change.
 
 See [Installation](installation.md) for dedicated server setup and [Main Config](configuration/main-config.md) for shared XP settings.
 

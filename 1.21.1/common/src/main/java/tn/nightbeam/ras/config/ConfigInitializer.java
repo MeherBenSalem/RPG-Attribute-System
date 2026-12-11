@@ -258,6 +258,9 @@ public class ConfigInitializer {
         if (!Services.CONFIG.arrayKeyExists(dir, file, "allowSummonXP")) {
             Services.CONFIG.setBooleanValue(dir, file, "allowSummonXP", true);
         }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "show_level_on_nameplate")) {
+            Services.CONFIG.setBooleanValue(dir, file, "show_level_on_nameplate", true);
+        }
         if (!Services.CONFIG.arrayKeyExists(dir, file, "shared_xp_enabled")) {
             Services.CONFIG.setBooleanValue(dir, file, "shared_xp_enabled", false);
         }

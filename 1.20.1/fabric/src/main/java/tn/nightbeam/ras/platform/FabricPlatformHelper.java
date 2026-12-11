@@ -52,6 +52,7 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
     public void syncPlayerVariables(PlayerVariables variables, Entity entity) {
+        tn.nightbeam.ras.util.LevelDisplay.update(variables, entity);
         if (entity instanceof ServerPlayer player) {
             FriendlyByteBuf buf = PacketByteBufs.create();
             buf.writeNbt((CompoundTag) variables.writeNBT());

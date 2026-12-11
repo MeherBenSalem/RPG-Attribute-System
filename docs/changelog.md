@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Players' levels show under their names and in the player list (Tab) in multiplayer, through a vanilla scoreboard objective named `ras_level`. It only takes those spots if no other scoreboard is shown there. Turn it off with `show_level_on_nameplate: false` in `config/ras/settings.json`. Server-side only.
+
 ## 5.1.0
 
 - Level-up banner title centered between its gold lines; it used to sit high and touch the upper line. Menu header titles and row, button and tab text are centered by their actual glyphs.

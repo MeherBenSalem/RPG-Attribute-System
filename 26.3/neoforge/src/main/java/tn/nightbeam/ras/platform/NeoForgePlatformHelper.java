@@ -48,6 +48,7 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public void syncPlayerVariables(PlayerVariables variables, Entity entity) {
+        tn.nightbeam.ras.util.LevelDisplay.update(variables, entity);
         if (entity instanceof ServerPlayer serverPlayer) {
             PacketDistributor.sendToPlayer(serverPlayer,
                     new NeoForgeNetworking.SyncVarsPayload((CompoundTag) variables.writeNBT()));

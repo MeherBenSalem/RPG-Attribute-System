@@ -320,6 +320,27 @@ Uses reflection to call `getOwner()` / `getOwnerUUID()` on the killing entity. D
 
 ---
 
+### `show_level_on_nameplate`
+
+| Property | Value |
+|----------|-------|
+| **Type** | Boolean |
+| **Default** | `true` |
+| **Allowed** | `true` / `false` |
+
+When `true`, every player's level shows under their name (for example `12 Lv`) and next to their name in the player list (Tab), so others can see it in multiplayer. It uses a vanilla scoreboard objective named `ras_level`, so players don't need anything extra.
+
+The objective only takes the below-name and player-list spots if no other scoreboard is shown there when it is first made. To show it somewhere else, use `/scoreboard objectives setdisplay` with `ras_level`. Setting this to `false` removes the objective at the next stats update.
+
+```json
+"show_level_on_nameplate": true
+```
+
+**Systems that use it:** `LevelDisplay.update()`, called whenever a player's stats are synced  
+**Multiplayer impact:** Server-side only. Safe to change live.
+
+---
+
 ### `shared_xp_enabled`
 
 | Property | Value |
