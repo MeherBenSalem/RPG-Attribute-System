@@ -2,7 +2,9 @@
     "required": true,
     "package": "tn.nightbeam.ras.mixin",
     "compatibilityLevel": "JAVA_25",
-    "mixins": [],
+    "mixins": [
+        "ExperienceOrbPickupMixin"
+    ],
     "injectors": {
         "defaultRequire": 1
     }

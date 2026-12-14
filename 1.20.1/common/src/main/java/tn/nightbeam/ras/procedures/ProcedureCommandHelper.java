@@ -110,6 +110,22 @@ public final class ProcedureCommandHelper {
         return true;
     }
 
+    /**
+     * The default base value the entity has for an attribute typed in a command ({@code armor} or
+     * {@code minecraft:armor}), or NaN when the attribute is unknown or the entity doesn't have it.
+     */
+    public static double defaultBaseFor(Entity entity, String rawAttributeId) {
+        if (!(entity instanceof LivingEntity living)) {
+            return Double.NaN;
+        }
+        ResourceLocation location = parseAttributeLocation(rawAttributeId);
+        Attribute attribute = location == null ? null : resolveAttribute(location);
+        if (attribute == null || !living.getAttributes().hasAttribute(attribute)) {
+            return Double.NaN;
+        }
+        return defaultBaseValue(living, attribute);
+    }
+
     private static double defaultBaseValue(LivingEntity living, Attribute attribute) {
         @SuppressWarnings("unchecked")
         AttributeSupplier supplier = DefaultAttributes

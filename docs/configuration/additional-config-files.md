@@ -90,6 +90,18 @@ Multi-command:
 ]
 ```
 
+**One stat, several attributes:** add one `base set` command per attribute. The first `base set` is the stat's main attribute: it starts at `init_val_attribute`, and its value is what the stats menu shows. Every other `base set` starts at that attribute's own default and adds `points × X` from its own `[param(X)]`. For example, Vitality that also gives 0.1 armor per point:
+
+```json
+"init_val_attribute": 20,
+"cmd_to_exc": [
+  "/attribute @s minecraft:max_health base set [param(1.0)]",
+  "/attribute @s minecraft:armor base set [param(0.1)]"
+]
+```
+
+With 10 points: 30 health and +1 armor. Before this change, the armor command also started at 20, giving +20 armor at 0 points; worlds that relied on that get the corrected values on the next login. The Level Up screen previews each attribute with its own rate.
+
 **Systems that use it:** `AddPointsAttributeGenericProcedure.execute()`, executed via `ProcedureCommandHelper`  
 **Multiplayer impact:** Server-side only. Synced to clients for display purposes. Safe to change live.
 

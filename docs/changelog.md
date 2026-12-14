@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `vanilla_xp_conversion` in `config/ras/settings.json` (off by default): vanilla XP orbs players pick up (ores, breeding, Bottles o' Enchanting, smelting, fishing, trading) also give RPG XP, at `vanilla_xp_conversion_rate` (default `1.0`). Orbs from mob deaths are left out unless `vanilla_xp_conversion_from_mob_kills` is `true`, since kills already give RPG XP. Players keep their vanilla XP.
+- A stat can raise several attributes with one `base set` command each. Only the first starts at `init_val_attribute`; the others start at their attribute's default and add their own `[param(X)]` per point. Before, every extra attribute also started at `init_val_attribute`. The Level Up screen previews each attribute with its own rate, and the config check no longer warns about the extra commands' `[param(X)]`.
 - Players' levels show under their names and in the player list (Tab) in multiplayer, through a vanilla scoreboard objective named `ras_level`. It only takes those spots if no other scoreboard is shown there. Turn it off with `show_level_on_nameplate: false` in `config/ras/settings.json`. Server-side only.
 
 ## 5.1.0

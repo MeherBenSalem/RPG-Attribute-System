@@ -94,13 +94,22 @@ public final class ConfigValidator {
 
         if (config.has("cmd_to_exc") && config.get("cmd_to_exc").isJsonArray()) {
             JsonArray commands = config.getAsJsonArray("cmd_to_exc");
+            java.util.List<String> commandList = new java.util.ArrayList<>();
             for (JsonElement command : commands) {
-                if (command.isJsonPrimitive()) {
-                    String cmd = command.getAsString();
+                commandList.add(command.isJsonPrimitive() ? command.getAsString() : null);
+            }
+            // Only the stat's main command is compared with base_value_per_point: a stat that raises several
+            // attributes gives each extra attribute its own [param(x)] on purpose.
+            int mainIndex = tn.nightbeam.ras.util.StatCommands.mainBaseSetIndex(commandList);
+            for (int i = 0; i < commandList.size(); i++) {
+                String cmd = commandList.get(i);
+                if (cmd != null) {
                     if (!cmd.isBlank() && !PARAM_PATTERN.matcher(cmd).find() && !cmd.contains("base set")) {
                         warn(name + " cmd_to_exc entry may be missing [param(...)] placeholder: " + cmd);
                     }
-                    warnIfParamDiffersFromConfig(name, cmd, perPoint);
+                    if (mainIndex < 0 || i == mainIndex) {
+                        warnIfParamDiffersFromConfig(name, cmd, perPoint);
+                    }
                 }
             }
         } else {

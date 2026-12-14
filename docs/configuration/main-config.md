@@ -92,6 +92,53 @@ With this enabled, players can only gain XP through `/ras xp`, `/ras set xp`, or
 
 ---
 
+### `vanilla_xp_conversion`
+
+| Property | Value |
+|----------|-------|
+| **Type** | Boolean |
+| **Default** | `false` |
+| **Allowed** | `true` / `false` |
+
+When `true`, vanilla experience orbs a player picks up also count as RPG XP: mining ores, breeding animals, Bottles o' Enchanting, smelting, fishing and trading. The player keeps the vanilla XP too. Orbs dropped by dying mobs are left out, because kills already give RPG XP (see `vanilla_xp_conversion_from_mob_kills`). XP given by commands is not converted.
+
+```json
+"vanilla_xp_conversion": true,
+"vanilla_xp_conversion_rate": 1.0,
+"vanilla_xp_conversion_from_mob_kills": false
+```
+
+With a rate of `1.0`, an orb worth 7 vanilla XP gives 7 RPG XP. The `+X VP` action bar message follows `show_vp_inaction_bar`.
+
+**Systems that use it:** `VanillaXpConversion.onOrbPickup()` (NeoForge and Forge: `PlayerXpEvent.PickupXp`; Fabric: the orb's pickup)  
+**Multiplayer impact:** Server-side only. Safe to change live.
+
+---
+
+### `vanilla_xp_conversion_rate`
+
+| Property | Value |
+|----------|-------|
+| **Type** | Double |
+| **Default** | `1.0` |
+| **Allowed** | Above `0` |
+
+RPG XP given per point of vanilla XP picked up when `vanilla_xp_conversion` is on. `0.5` halves it, `2.0` doubles it.
+
+---
+
+### `vanilla_xp_conversion_from_mob_kills`
+
+| Property | Value |
+|----------|-------|
+| **Type** | Boolean |
+| **Default** | `false` |
+| **Allowed** | `true` / `false` |
+
+When `true`, orbs dropped by dying mobs are converted too. Leave it `false` unless kills give no RPG XP otherwise, or kills pay twice: once for the kill and once for the orbs.
+
+---
+
 ### `on_death_reset`
 
 | Property | Value |

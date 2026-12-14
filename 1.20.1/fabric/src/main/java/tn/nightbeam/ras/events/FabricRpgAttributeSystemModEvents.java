@@ -21,6 +21,7 @@ import tn.nightbeam.ras.network.PlayerVariables;
 import tn.nightbeam.ras.procedures.OnPlayerSpawnProcedure;
 import tn.nightbeam.ras.procedures.GameplayRulesProcedure;
 import tn.nightbeam.ras.procedures.LevelingService;
+import tn.nightbeam.ras.procedures.VanillaXpConversion;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 
 public class FabricRpgAttributeSystemModEvents {
@@ -94,6 +95,9 @@ public class FabricRpgAttributeSystemModEvents {
                     OnPlayerSpawnProcedure.execute(player);
                     Services.PLATFORM.syncPlayerVariables(Services.PLATFORM.getPlayerVariables(player), player);
                 });
+
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register(
+                (entity, damageSource) -> VanillaXpConversion.tagOrbsAround(entity));
 
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, entity, killedEntity) -> {
             GameplayRulesProcedure.handleEntityKill(world, entity, killedEntity);

@@ -25,7 +25,9 @@ public class OnPlayerSpawnAttributeGenericProcedure {
 
         // 4. Iterate and Execute Commands
         int commandIndex = 0;
-        for (String stringCommand : commands) {
+        int mainIndex = tn.nightbeam.ras.util.StatCommands.mainBaseSetIndex(commands);
+        for (int listIndex = 0; listIndex < commands.size(); listIndex++) {
+            String stringCommand = commands.get(listIndex);
             if (stringCommand == null || stringCommand.isEmpty())
                 continue;
 
@@ -43,7 +45,15 @@ public class OnPlayerSpawnAttributeGenericProcedure {
             // but standard String.valueOf is usually fine for MC commands.
             // Each command scales by its own [param(x)]; one without a param uses the attribute's rate. Before, every
             // command got the first command's value, so e.g. a second armor command reused the health numbers.
-            double commandValue = AttributeScaling.finalValue(initValue, pointsInvested,
+            // A stat can raise several attributes: only its first base set starts at init_val_attribute, the
+            // others start at their own attribute's default and add points * X (see StatCommands).
+            double startValue = initValue;
+            if (listIndex != mainIndex && tn.nightbeam.ras.util.StatCommands.isBaseSet(stringCommand)) {
+                startValue = tn.nightbeam.ras.util.StatCommands.startValue(commands, listIndex, initValue,
+                        ProcedureCommandHelper.defaultBaseFor(entity,
+                                tn.nightbeam.ras.util.StatCommands.baseSetAttribute(stringCommand)));
+            }
+            double commandValue = AttributeScaling.finalValue(startValue, pointsInvested,
                     AttributeScaling.resolveValuePerPoint(stringCommand, valuePerPoint));
             String valueString = String.format(java.util.Locale.US, "%.4f", commandValue);
             // Trim trailing zeros?

@@ -12,6 +12,7 @@ import tn.nightbeam.ras.network.StatPreview;
 import tn.nightbeam.ras.network.StatPreviewSyncPacket;
 import tn.nightbeam.ras.platform.Services;
 import tn.nightbeam.ras.util.AttributeManager;
+import tn.nightbeam.ras.util.AttributeScaling;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -44,7 +45,7 @@ public final class StatPreviewService {
     }
 
     public static StatPreviewSyncPacket build(ServerPlayer player) {
-        Map<Integer, List<Attribute>> targets = attributeTargets(player);
+        Map<Integer, Map<Attribute, Double>> targets = attributeTargets(player);
         List<StatPreview.Entry> entries = new ArrayList<>();
         for (int id : sectionIds()) {
             String file = "attribute_" + id;
@@ -75,11 +76,11 @@ public final class StatPreviewService {
                 max = ranged.getMaxValue();
             }
             List<StatPreview.Slope> slopes = new ArrayList<>();
-            for (Map.Entry<Integer, List<Attribute>> target : targets.entrySet()) {
+            for (Map.Entry<Integer, Map<Attribute, Double>> target : targets.entrySet()) {
                 if (slopes.size() >= StatPreviewSyncPacket.MAX_SLOPES) break;
-                if (!target.getValue().contains(holder.value())) continue;
-                AttributeData data = AttributeManager.getAttributeData(target.getKey());
-                slopes.add(new StatPreview.Slope(target.getKey(), data.baseIncrement * factor));
+                Double perPoint = target.getValue().get(holder.value());
+                if (perPoint == null) continue;
+                slopes.add(new StatPreview.Slope(target.getKey(), perPoint * factor));
             }
             entries.add(new StatPreview.Entry(id, label, instance.getValue(), unclamped, min, max, multiplier, slopes));
             if (entries.size() >= StatPreviewSyncPacket.MAX_ENTRIES) break;
@@ -87,15 +88,19 @@ public final class StatPreviewService {
         return new StatPreviewSyncPacket(entries);
     }
 
-    /** Vanilla attributes each allocatable RAS attribute sets through a "base set" command. */
-    private static Map<Integer, List<Attribute>> attributeTargets(Player player) {
-        Map<Integer, List<Attribute>> targets = new TreeMap<>();
+    /**
+     * Vanilla attributes each allocatable RAS attribute sets through a "base set" command, with what one point adds
+     * to each. A stat can raise several attributes, each by its own [param(x)].
+     */
+    private static Map<Integer, Map<Attribute, Double>> attributeTargets(Player player) {
+        Map<Integer, Map<Attribute, Double>> targets = new TreeMap<>();
         for (String key : List.copyOf(AttributeManager.getAttributeIds())) {
             int id;
             try { id = Integer.parseInt(key.substring("attribute_".length())); }
             catch (RuntimeException ignored) { continue; }
             if (AttributeManager.getAttributeData(id) == null || !DisplayLogicAttributeGenericProcedure.execute(player, id)) continue;
-            List<Attribute> attributes = new ArrayList<>();
+            AttributeData data = AttributeManager.getAttributeData(id);
+            Map<Attribute, Double> attributes = new java.util.LinkedHashMap<>();
             for (String command : Services.CONFIG.getArrayAsList("ras/attributes", key, "cmd_to_exc")) {
                 Matcher matcher = command == null ? null : BASE_SET.matcher(command.trim());
                 if (matcher == null || !matcher.matches()) continue;
@@ -103,7 +108,8 @@ public final class StatPreviewService {
                 int colon = name.indexOf(':');
                 Holder<Attribute> holder = colon < 0 ? resolve("minecraft", name)
                         : resolve(name.substring(0, colon), name.substring(colon + 1));
-                if (holder != null && !attributes.contains(holder.value())) attributes.add(holder.value());
+                if (holder != null) attributes.merge(holder.value(),
+                        AttributeScaling.resolveValuePerPoint(command, data.baseIncrement), Double::sum);
             }
             if (!attributes.isEmpty()) targets.put(id, attributes);
         }

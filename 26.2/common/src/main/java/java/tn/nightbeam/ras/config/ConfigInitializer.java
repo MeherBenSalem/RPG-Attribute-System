@@ -210,6 +210,15 @@ public class ConfigInitializer {
         if (!Services.CONFIG.arrayKeyExists(dir, file, "use_vanilla_xp")) {
             Services.CONFIG.setBooleanValue(dir, file, "use_vanilla_xp", false);
         }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "vanilla_xp_conversion")) {
+            Services.CONFIG.setBooleanValue(dir, file, "vanilla_xp_conversion", false);
+        }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "vanilla_xp_conversion_rate")) {
+            Services.CONFIG.setNumberValue(dir, file, "vanilla_xp_conversion_rate", 1.0);
+        }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "vanilla_xp_conversion_from_mob_kills")) {
+            Services.CONFIG.setBooleanValue(dir, file, "vanilla_xp_conversion_from_mob_kills", false);
+        }
         if (!Services.CONFIG.arrayKeyExists(dir, file, "on_death_reset")) {
             Services.CONFIG.setBooleanValue(dir, file, "on_death_reset", false);
         }

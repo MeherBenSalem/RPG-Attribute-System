@@ -21,6 +21,7 @@ import tn.nightbeam.ras.procedures.OnPlayerSpawnProcedure;
 import tn.nightbeam.ras.procedures.GiveXpCmdProcedure;
 import tn.nightbeam.ras.procedures.GameplayRulesProcedure;
 import tn.nightbeam.ras.procedures.LevelingService;
+import tn.nightbeam.ras.procedures.VanillaXpConversion;
 import tn.nightbeam.ras.RpgAttributeSystemMod;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 
@@ -73,6 +74,10 @@ public class FabricRpgAttributeSystemModEvents {
                     OnPlayerSpawnProcedure.execute(player);
                     Services.PLATFORM.syncPlayerVariables(Services.PLATFORM.getPlayerVariables(player), player);
                 });
+
+        // vanilla_xp_conversion leaves out the orbs a mob drops when it dies; they spawn during die().
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register(
+                (entity, damageSource) -> VanillaXpConversion.tagOrbsAround(entity));
 
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, entity, killedEntity) -> {
             GameplayRulesProcedure.handleEntityKill(world, entity, killedEntity);

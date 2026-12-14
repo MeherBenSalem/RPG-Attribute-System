@@ -81,6 +81,13 @@ tasks.register('itemLockRuleTest', JavaExec) {
 }
 tasks.named('check') { dependsOn 'itemLockRuleTest' }
 
+tasks.register('statCommandsTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'tn.nightbeam.ras.util.StatCommandsTest'
+}
+tasks.named('check') { dependsOn 'statCommandsTest' }
+
 tasks.register('keyCategoryTest', JavaExec) {
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
