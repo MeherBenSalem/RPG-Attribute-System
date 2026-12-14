@@ -51,7 +51,7 @@ METADATA = {
                "fabricloader": ">=0.14", "forge": "[47.2.30,)",
                "loaderVersion": "[47,)"},
     "1.21.1": {"java": "21", "minecraft": "[1.21.1, 1.21.2)",
-               "fabricloader": ">=0.14", "neoforge": "[21.1.229,)",
+               "fabricloader": ">=0.14", "neoforge": "[21.1.268,)",
                "loaderVersion": "[4,)"},
     "26.2": {"java": "25", "minecraft": "[26.2, 26.3)",
              "fabricloader": ">=0.20.1", "neoforge": "[26.2.0.93,)",

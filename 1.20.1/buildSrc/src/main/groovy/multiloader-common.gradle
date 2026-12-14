@@ -13,6 +13,11 @@ java {
     withJavadocJar()
 }
 
+// Sources contain UTF-8 characters; don't depend on the build machine's default charset.
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
 repositories {
     mavenCentral()
     // https://docs.gradle.org/current/userguide/declaring_repositories.html#declaring_content_exclusively_found_in_one_repository
