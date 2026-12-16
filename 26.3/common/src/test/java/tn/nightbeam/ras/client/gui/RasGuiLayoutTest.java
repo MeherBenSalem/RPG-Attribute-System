@@ -182,7 +182,8 @@ public final class RasGuiLayoutTest {
     private static void settingsFixtures() {
         var defaults = RasUiSettings.Values.parse(new com.google.gson.JsonObject());
         check(defaults.serifFont() && defaults.animations() && defaults.soulslikeHud() && defaults.levelUpBanner()
-                && defaults.levelUpSound() && defaults.bannerDetails() && defaults.hudBackground(), "Default switches");
+                && defaults.levelUpSound() && defaults.bannerDetails() && defaults.hudBackground()
+                && defaults.hudShowExperienceText() && defaults.hudShowHealthText(), "Default switches");
         check(defaults.accentColor() == RasPalette.ACCENT && defaults.textColor() == RasPalette.TEXT
                 && defaults.increaseColor() == RasPalette.INCREASE && defaults.decreaseColor() == RasPalette.DECREASE, "Default palette");
         check(defaults.hudWidth() == 150 && defaults.bannerDuration() == 4.4 && defaults.bannerPosition() == 0.36
@@ -198,10 +199,12 @@ public final class RasGuiLayoutTest {
         var edited = com.google.gson.JsonParser.parseString("""
                 {"font":"MINECRAFT","animations":"false","animation_speed":99,"hud_scale":"0.1","hud_width":1000,
                  "accent_color":"#3a7","text_color":"nope","menu_background_opacity":-2,"level_up_banner_duration":"NaN",
-                 "level_up_banner_position":0.5,"hud_style":"classic","tooltip_delay":true,"level_up_sound_volume":0.5}
+                 "level_up_banner_position":0.5,"hud_style":"classic","tooltip_delay":true,"level_up_sound_volume":0.5,
+                 "hud_show_health_text":"false"}
                 """).getAsJsonObject();
         var parsed = RasUiSettings.Values.parse(edited);
-        check(!parsed.serifFont() && !parsed.animations() && !parsed.soulslikeHud(), "String values and case are accepted");
+        check(!parsed.serifFont() && !parsed.animations() && !parsed.soulslikeHud() && !parsed.hudShowHealthText(),
+                "String values and case are accepted");
         check(parsed.animationSpeed() == 4 && parsed.hudScale() == 0.5 && parsed.hudWidth() == 320
                 && parsed.menuBackgroundOpacity() == 0, "Numbers are clamped");
         check(parsed.bannerDuration() == 4.4 && parsed.tooltipDelay() == 0.3, "Invalid numbers keep defaults");

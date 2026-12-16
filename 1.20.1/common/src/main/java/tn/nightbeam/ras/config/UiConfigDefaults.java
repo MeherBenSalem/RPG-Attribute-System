@@ -37,6 +37,7 @@ public final class UiConfigDefaults {
         defaults.put("hud_background", true);
         defaults.put("hud_show_level", true);
         defaults.put("hud_show_experience_text", true);
+        defaults.put("hud_show_health_text", true);
         defaults.put("hud_idle_opacity", 1.0);
         defaults.put("hud_idle_seconds", 10.0);
         defaults.put("level_up_banner_duration", 4.4);
@@ -58,6 +59,8 @@ public final class UiConfigDefaults {
         d.put("hud.level", "Level {level}");
         d.put("hud.experience", "{current} / {next}");
         d.put("hud.max_level", "Max level");
+        d.put("hud.health", "{current} / {max}");
+        d.put("hud.health_absorption", "+{absorption}");
         d.put("hud.points", "+{points}");
         d.put("hud.classic_experience", "{experience} XP");
         // Page tabs and buttons

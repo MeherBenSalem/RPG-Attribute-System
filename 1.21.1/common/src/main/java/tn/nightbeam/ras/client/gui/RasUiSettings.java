@@ -57,7 +57,8 @@ public final class RasUiSettings {
             boolean backgroundBlur, boolean menuSounds, boolean soulslikeHud, double hudScale, boolean levelUpBanner,
             boolean levelUpSound, int accentColor, int textColor, int increaseColor, int decreaseColor,
             double menuBackgroundOpacity, double menuSoundVolume, double tooltipDelay, int hudWidth,
-            boolean hudBackground, boolean hudShowLevel, boolean hudShowExperienceText, double hudIdleOpacity,
+            boolean hudBackground, boolean hudShowLevel, boolean hudShowExperienceText, boolean hudShowHealthText,
+            double hudIdleOpacity,
             double hudIdleSeconds, double bannerDuration, double bannerPosition, double bannerBackgroundOpacity,
             boolean bannerDetails, double levelUpSoundVolume) {
 
@@ -85,6 +86,7 @@ public final class RasUiSettings {
                     bool(json, "hud_background", true),
                     bool(json, "hud_show_level", true),
                     bool(json, "hud_show_experience_text", true),
+                    bool(json, "hud_show_health_text", true),
                     number(json, "hud_idle_opacity", 1.0, 0.0, 1.0),
                     number(json, "hud_idle_seconds", 10.0, 1.0, 600.0),
                     number(json, "level_up_banner_duration", 4.4, 1.5, 15.0),

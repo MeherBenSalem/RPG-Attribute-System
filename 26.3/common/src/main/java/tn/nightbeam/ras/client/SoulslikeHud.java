@@ -13,13 +13,15 @@ import tn.nightbeam.ras.platform.Services;
 import tn.nightbeam.ras.init.RpgAttributeSystemModKeyMappings;
 import tn.nightbeam.ras.procedures.ReturnPercentageProcedure;
 
-/** Minimal level, experience and unspent-point HUD in the Level Up screen's style. */
+/** Minimal level, experience, unspent-point and health HUD in the Level Up screen's style. */
 final class SoulslikeHud {
     private static final RasMotion.Smooth FILL = new RasMotion.Smooth();
     private static final RasMotion.Smooth VISIBILITY = new RasMotion.Smooth(1);
     private static double lastFrame;
     private static double lastActivity = Double.NaN;
-    private static double lastLevel = Double.NaN, lastXp = Double.NaN, lastSpare = Double.NaN;
+    private static double lastLevel = Double.NaN, lastXp = Double.NaN, lastSpare = Double.NaN, lastHealth = Double.NaN;
+    /** Marker beside the health numbers; a fixed red, like vanilla hearts. */
+    private static final int HEALTH = 0xFFC8463E;
 
     private SoulslikeHud() { }
 
@@ -32,13 +34,17 @@ final class SoulslikeHud {
         boolean showLevel = settings.hudShowLevel();
         boolean topLine = showLevel || showPoints;
         boolean showXpText = showXp && settings.hudShowExperienceText();
+        boolean showHealth = settings.hudShowHealthText();
         int barY = topLine ? 12 : 1;
         int height = showXp ? barY + (showXpText ? 14 : 3) : topLine ? 10 : 0;
+        int healthY = height == 0 ? 0 : height + 2;
+        if (showHealth) height = healthY + 9;
         if (height == 0) return;
         double now = RasMotion.seconds();
         double dt = lastFrame == 0 ? 0 : Math.min(0.1, now - lastFrame);
         lastFrame = now;
-        double alpha = visibility(vars, settings, now, dt);
+        double health = showHealth ? player.getHealth() + player.getAbsorptionAmount() : 0;
+        double alpha = visibility(vars, health, settings, now, dt);
         if (alpha <= 0.01) return;
         int[] position = LevelOverlayRenderer.place(mc, screenWidth, screenHeight,
                 Math.round((width + 12) * scale), Math.round(height * scale));
@@ -97,16 +103,40 @@ final class SoulslikeHud {
                         RasMotion.alpha(RasTheme.ink(RasTheme.DIM), alpha));
             }
         }
+        if (showHealth) {
+            int max = Math.max(1, wholeHealth(player.getMaxHealth()));
+            int current = Math.min(max, wholeHealth(player.getHealth()));
+            int absorption = wholeHealth(player.getAbsorptionAmount());
+            String text = RasTheme.fit(RasTheme.Face.SERIF, RasTexts.format("hud.health", "current", current, "max", max), width - 10);
+            if (!text.isEmpty()) {
+                RasTheme.diamond(graphics, x + 3, healthY + 4, 2, RasMotion.alpha(HEALTH, alpha));
+                RasTheme.text(graphics, RasTheme.Face.SERIF, text, x + 10, healthY, RasMotion.alpha(RasTheme.ink(RasTheme.TEXT), alpha));
+                String extra = absorption > 0 ? RasTexts.format("hud.health_absorption", "absorption", absorption) : "";
+                int extraX = x + 10 + RasTheme.width(RasTheme.Face.SERIF, text) + 4;
+                RasTheme.text(graphics, RasTheme.Face.SERIF, RasTheme.fit(RasTheme.Face.SERIF, extra, x + width - extraX), extraX, healthY,
+                        RasMotion.alpha(RasTheme.accent(RasTheme.GOLD), alpha));
+            }
+        }
         graphics.pose().popMatrix();
     }
 
-    /** Full opacity after any level, experience or point change; fades to {@code hud_idle_opacity} when idle. */
-    private static double visibility(PlayerVariables vars, RasUiSettings.Values settings, double now, double dt) {
+    /** Health rounded up, so a player with any health left never reads 0; float noise is ignored. */
+    static int wholeHealth(float value) {
+        return value > 0 ? Math.max(1, (int) Math.ceil(value - 0.001f)) : 0;
+    }
+
+    /**
+     * Full opacity after any level, experience, point or shown health change; fades to {@code hud_idle_opacity}
+     * when idle.
+     */
+    private static double visibility(PlayerVariables vars, double health, RasUiSettings.Values settings, double now,
+            double dt) {
         if (vars.Level != lastLevel || vars.currentXpTLevel != lastXp || vars.SparePoints != lastSpare
-                || Double.isNaN(lastActivity)) {
+                || health != lastHealth || Double.isNaN(lastActivity)) {
             lastLevel = vars.Level;
             lastXp = vars.currentXpTLevel;
             lastSpare = vars.SparePoints;
+            lastHealth = health;
             lastActivity = now;
         }
         if (settings.hudIdleOpacity() >= 1) {

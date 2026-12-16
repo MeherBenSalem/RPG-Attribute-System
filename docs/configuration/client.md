@@ -48,6 +48,7 @@ Client settings control how RAS information appears on screen. They have no effe
 | `hud_background` | `display/ui.json` | `true` | Boolean | Dark band behind the soulslike HUD |
 | `hud_show_level` | `display/ui.json` | `true` | Boolean | Level line on the soulslike HUD |
 | `hud_show_experience_text` | `display/ui.json` | `true` | Boolean | Experience numbers under the bar |
+| `hud_show_health_text` | `display/ui.json` | `true` | Boolean | Health numbers (`186 / 200`) on the soulslike HUD |
 | `hud_idle_opacity` | `display/ui.json` | `1.0` | 0–1 | Soulslike HUD opacity when nothing changes |
 | `hud_idle_seconds` | `display/ui.json` | `10.0` | 1–600 seconds | Time without changes before the HUD fades |
 | `level_up_banner_duration` | `display/ui.json` | `4.4` | 1.5–15 seconds | How long the banner stays |
@@ -394,6 +395,7 @@ A new file lists every key below. In strict config mode (the default) an existin
   "hud_background": true,
   "hud_show_level": true,
   "hud_show_experience_text": true,
+  "hud_show_health_text": true,
   "hud_idle_opacity": 1.0,
   "hud_idle_seconds": 10.0,
   "level_up_banner_duration": 4.4,
@@ -436,7 +438,8 @@ Each color has lighter and darker shades in the menus (for example the pale gold
 - **`hud_width`**: width of the soulslike HUD's experience bar, in GUI pixels.
 - **`hud_background`**: the dark band behind the soulslike HUD.
 - **`hud_show_level`** / **`hud_show_experience_text`**: the level line, and the experience numbers under the bar. The bar itself, the unspent points and the key hint follow `display_level_overlay`, `display_points_overlay` and `display_keybind_overlay` in `settings.json`.
-- **`hud_idle_opacity`** / **`hud_idle_seconds`**: the soulslike HUD fades to this opacity when your level, experience and points have not changed for this many seconds, and returns as soon as one changes. `1` (the default) never fades; `0` hides the HUD while idle.
+- **`hud_show_health_text`**: your health as numbers, for example `186 / 200`, on its own line at the bottom of the soulslike HUD. Current health is rounded up, so you never read `0` while alive. Absorption (golden hearts) shows after it in gold, for example `186 / 200 +8`. It shows even when the level, bar and points are hidden. The classic HUD does not show health.
+- **`hud_idle_opacity`** / **`hud_idle_seconds`**: the soulslike HUD fades to this opacity when your level, experience, points and (when shown) health have not changed for this many seconds, and returns as soon as one changes. `1` (the default) never fades; `0` hides the HUD while idle.
 
 ### Level-up banner
 
@@ -472,6 +475,7 @@ Every text RAS draws in its menus, HUD and level-up banner can be changed here, 
 | `banner.separator` | | Between the parts of the detail line |
 | `hud.level`, `hud.points` | `{level}`, `{points}` | Soulslike HUD |
 | `hud.experience`, `hud.max_level` | `{current}`, `{next}` | Soulslike HUD under the bar |
+| `hud.health`, `hud.health_absorption` | `{current}`, `{max}`, `{absorption}` | Soulslike HUD health line; an empty `hud.health_absorption` hides absorption |
 | `hud.classic_experience` | `{experience}` | Classic HUD bar |
 | `tab.*`, `button.*` | | Page tabs and page titles; Confirm and Reset |
 | `section.*` | | Column titles |

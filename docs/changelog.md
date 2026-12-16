@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The soulslike HUD shows your health as numbers, for example `186 / 200`, with absorption in gold after it (`+8`). On by default; turn it off with `hud_show_health_text: false` in `config/ras/display/ui.json`, and reword it with `hud.health` and `hud.health_absorption` in `texts.json`. Client-side only.
+
 ## 5.2.0
 
 - New `vanilla_xp_conversion` in `config/ras/settings.json` (off by default): vanilla XP orbs players pick up (ores, breeding, Bottles o' Enchanting, smelting, fishing, trading) also give RPG XP, at `vanilla_xp_conversion_rate` (default `1.0`). Orbs from mob deaths are left out unless `vanilla_xp_conversion_from_mob_kills` is `true`, since kills already give RPG XP. Players keep their vanilla XP.
