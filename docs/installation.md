@@ -71,7 +71,7 @@ config/ras/
     ├── overlay.json           # HUD overlay position
     └── attribute_1.json …     # Display overrides (15 files)
 
-IDs 9–15 are **not** generated automatically. Create `config/ras/attributes/attribute_N.json` yourself if you need more than the default eight.
+IDs 9–100 are **not** generated automatically. Create `config/ras/attributes/attribute_N.json` yourself if you need more than the default eight.
 ```
 
 You'll see log messages confirming successful loading:

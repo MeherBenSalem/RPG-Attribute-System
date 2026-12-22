@@ -32,6 +32,9 @@ public final class ConfigPreservationTest {
         Path attributes = directory.resolve("ras/attributes");
         check(Files.exists(attributes.resolve("attribute_8.json")), "fresh install creates attributes 1-8");
 
+        check(Services.CONFIG.getBooleanValue("ras", "settings", "level_requirements_enabled"),
+                "fresh install writes level_requirements_enabled: true");
+
         // A Windows editor saved the file as ANSI: the default "§" color codes are no longer valid UTF-8.
         Path a2 = attributes.resolve("attribute_2.json");
         String text = Files.readString(a2);

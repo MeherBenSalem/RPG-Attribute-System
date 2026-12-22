@@ -11,7 +11,8 @@ public final class RasPermissions {
     public static final String TEMPLATE_APPLY = "rpg_attribute_system.template.apply";
     public static final String TEMPLATE_APPLY_OTHER = "rpg_attribute_system.template.apply.other";
     public static final String LEVEL_OTHER = "rpg_attribute_system.level.other";
-    public static final int MAX_ATTRIBUTE_ID = 15;
+    /** Highest attribute id the {@code /ras} commands accept. Menus, sync and saved data do not use this limit. */
+    public static final int MAX_ATTRIBUTE_ID = 100;
 
     private RasPermissions() {
     }
@@ -51,6 +52,16 @@ public final class RasPermissions {
             return true;
         }
         source.sendFailure(Component.literal("Requires permission level 4"));
+        return false;
+    }
+
+    /** Lock commands write to an existing attribute file; a mistyped id must not create an empty attribute. */
+    public static boolean requireAttributeFile(CommandSourceStack source, int attributeId) {
+        if (Services.CONFIG.configFileExists("ras/attributes", "attribute_" + attributeId)) {
+            return true;
+        }
+        source.sendFailure(Component.literal("There is no config/ras/attributes/attribute_" + attributeId
+                + ".json on this server. Create it first."));
         return false;
     }
 

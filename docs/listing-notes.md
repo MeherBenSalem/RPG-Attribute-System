@@ -9,7 +9,7 @@ New soulslike Level Up screen: stage points, preview every attribute, server-mea
 
 ## Changelog blurb (short, 4.2.x)
 
-Admin `/ras` commands now require OP level 4. Attribute commands accept IDs 1–15. Icons for extra attributes reuse `att_1`–`att_10` when `icon_path` is empty. Docs: how to restrict commands to ops, which jar to download (NeoForge vs Forge), and how to hide the GUI text underlay.
+Admin `/ras` commands now require OP level 4. Attribute commands accept IDs 1–100 (1–15 before 5.3.0). Icons for extra attributes reuse `att_1`–`att_10` when `icon_path` is empty. Docs: how to restrict commands to ops, which jar to download (NeoForge vs Forge), and how to hide the GUI text underlay.
 
 ## Theme 1 — Restrict commands to ops
 
@@ -36,9 +36,9 @@ There is no Forge build for 1.21.1+. If CurseForge still says “Requires Forge�
 
 Expected:
 
-- Only attributes 1–8 are generated. Create `config/ras/attributes/attribute_N.json` for 9–15.
+- Only attributes 1–8 are generated. Create `config/ras/attributes/attribute_N.json` for 9–100.
 - Bundled textures are `att_1.png`–`att_10.png` only. Empty `icon_path` reuses those. `screens/att_11.png` does not exist and looks broken.
-- `"lock": true` fades the icon on purpose. `/ras unlock <id>` (OP 4) writes `lock: false` for **everyone** (server config), IDs 1–15.
+- `"lock": true` fades the icon on purpose. `/ras unlock <id>` (OP 4) writes `lock: false` for **everyone** (server config), IDs 1–100.
 
 ## Theme 4 — Text shadow on HUD / menu
 

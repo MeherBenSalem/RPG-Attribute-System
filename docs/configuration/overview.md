@@ -23,9 +23,9 @@ RPG Attribute System uses a custom JSON-based configuration system. All config f
 | Block locks | `config/ras/blocks_lock.json` | RPG-level-gated blocks |
 | Level-up rewards | `config/ras/levelup_rewards.json` | Rewards per level + random rewards |
 | Attribute meta | `config/ras/attributes/settings.json` | Starting attribute points |
-| Attribute definitions | `config/ras/attributes/attribute_1.json` … `attribute_15.json` | Per-attribute display, scaling, locks |
+| Attribute definitions | `config/ras/attributes/attribute_1.json` … `attribute_100.json` | Per-attribute display, scaling, locks |
 | Display global toggle | `config/ras/display/settings.json` | Combat stats section toggle |
-| Display overrides | `config/ras/display/attribute_1.json` … `attribute_15.json` | Per-attribute display config |
+| Display overrides | `config/ras/display/attribute_1.json` … `attribute_100.json` | Per-attribute display config |
 | Overlay position | `config/ras/display/overlay.json` | HUD overlay position and scale |
 
 ## Server Authority

@@ -9,6 +9,7 @@ import tn.nightbeam.ras.config.*;
 import tn.nightbeam.ras.network.PlayerVariables;
 import tn.nightbeam.ras.platform.Services;
 import tn.nightbeam.ras.procedures.*;
+import tn.nightbeam.ras.util.LevelRequirements;
 
 /** Actual gameplay/config source with minimal Minecraft/platform test doubles.
  * This is a regression harness, not in-game or loader/event integration evidence. */
@@ -23,6 +24,8 @@ public final class GameplayRegressionTest {
             testMigrationDeathAndFiniteAmounts();
             testServerAllocationGuard(args[0]);
             testAtomicCommit();
+            testMoreThanFifteenAttributes();
+            testLevelRequirementsSwitch();
             testHighLevelCurveIsCachedAndBlockBreaksStayCheap();
             System.out.println("PASS GameplayRegressionTest: " + checks + " assertions (actual config/gameplay source, test doubles)");
         } finally {
@@ -242,6 +245,53 @@ public final class GameplayRegressionTest {
         eq(9,vars.SparePoints,"capped commit keeps unspent points");
         eq(1.0,vars.attributes.get("attribute_2"),"capped commit reaches cap");
         tn.nightbeam.ras.util.AttributeManager.DATA.clear();
+    }
+
+    /** Attribute ids above 15 take points one by one and in one Confirm, next to the default ids. */
+    private static void testMoreThanFifteenAttributes() {
+        ServerLevel world=new ServerLevel("minecraft:overworld");
+        ServerPlayer player=new ServerPlayer(world,0);
+        PlayerVariables vars=vars(player);vars.SparePoints=101;vars.modifier=1;
+        Map<Integer,Integer> request=new HashMap<>();
+        for(int id=1;id<=100;id++) {
+            String file="attribute_"+id;
+            Services.CONFIG.setNumberValue("ras/attributes",file,"init_val_attribute",0);
+            Services.CONFIG.setNumberValue("ras/attributes",file,"max_level",50);
+            Services.CONFIG.setNumberValue("ras/attributes",file,"base_value_per_point",0.5);
+            Services.CONFIG.setStringArray("ras/attributes",file,"cmd_to_exc",List.of(""));
+            Services.CONFIG.setStringValue("ras/attributes",file,"on_level_event","");
+            tn.nightbeam.ras.util.AttributeManager.updateCache(id,allocationData(false));
+            request.put(id,1);
+        }
+        tn.nightbeam.ras.network.GenericButtonActionPacket.handleAction(player,116,0,0,0);
+        eq(1,vars.attributePoints.get("attribute_16"),"single allocation reaches attribute 16");
+        check(CommitAttributeAllocationProcedure.execute(world,player,request)==100,"one Confirm spends points on 100 attributes");
+        eq(0,vars.SparePoints,"100 attributes cost exactly 100 points");
+        eq(2,vars.attributePoints.get("attribute_16"),"attribute 16 keeps its own points");
+        eq(1,vars.attributes.get("attribute_16"),"attribute 16 value follows its own points");
+        eq(0.5,vars.attributes.get("attribute_100"),"attribute 100 value");
+        eq(1,vars.attributePoints.get("attribute_6"),"attribute 16 does not spill into attribute 6");
+        tn.nightbeam.ras.util.AttributeManager.DATA.clear();
+    }
+
+    /** level_requirements_enabled turns item and block requirements off together; without the key they stay on. */
+    private static void testLevelRequirementsSwitch() throws Exception {
+        ServerPlayer miner=new ServerPlayer(new ServerLevel("minecraft:overworld"),0);
+        net.minecraft.world.level.block.state.BlockState stone=new net.minecraft.world.level.block.state.BlockState();
+        Services.CONFIG.setBooleanValue("ras","items_lock","enabled",true);
+        Services.CONFIG.setBooleanValue("ras","blocks_lock","enabled",true);
+        Services.CONFIG.setStringArray("ras","blocks_lock","blocks_list",List.of("[block]minecraft:stone[blockEnd][level]12[levelEnd]"));
+        check(!Services.CONFIG.arrayKeyExists("ras","settings","level_requirements_enabled"),"imported settings have no switch");
+        check(LevelRequirements.itemsEnabled() && LevelRequirements.blocksEnabled(),"missing switch keeps requirements on");
+        check(GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"missing switch still blocks the break");
+        Services.CONFIG.setBooleanValue("ras","settings","level_requirements_enabled",false);
+        check(!LevelRequirements.itemsEnabled() && !LevelRequirements.blocksEnabled(),"switch off covers items and blocks");
+        check(!GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"switch off lets a level 0 player break the block");
+        Services.CONFIG.setBooleanValue("ras","settings","level_requirements_enabled",true);
+        check(GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"switch on restores the block requirement");
+        Services.CONFIG.setBooleanValue("ras","items_lock","enabled",false);
+        check(!LevelRequirements.itemsEnabled() && LevelRequirements.blocksEnabled(),"each file's own switch still works");
+        Services.CONFIG.setBooleanValue("ras","blocks_lock","enabled",false);
     }
 
     /** Level 300+ players made the server lag: every block broken re-ran the XP curve and synced stats. */

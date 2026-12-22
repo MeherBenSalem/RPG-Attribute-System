@@ -10,7 +10,7 @@ See [Main Config](configuration/main-config.md) for all leveling settings.
 
 ## Attribute Allocation
 
-Players spend attribute points to improve stats linked to vanilla Minecraft attributes (max health, attack damage, movement speed, armor, etc.). Eight attributes ship by default; up to 15 are supported. Each attribute has configurable base values, per-point scaling, max caps, and lock states.
+Players spend attribute points to improve stats linked to vanilla Minecraft attributes (max health, attack damage, movement speed, armor, etc.). Eight attributes ship by default; up to 100 are supported. Each attribute has configurable base values, per-point scaling, max caps, and lock states.
 
 **Controls:** `config/ras/attributes/attribute_N.json`
 

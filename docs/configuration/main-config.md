@@ -92,6 +92,27 @@ With this enabled, players can only gain XP through `/ras xp`, `/ras set xp`, or
 
 ---
 
+### `level_requirements_enabled`
+
+| Property | Value |
+|----------|-------|
+| **Type** | Boolean |
+| **Default** | `true` |
+| **Allowed** | `true` / `false` |
+
+One switch for every requirement on tools, weapons, armor and blocks (5.3.0+). `false` turns off both `items_lock.json` and `blocks_lock.json` without changing their lists, and hides the "Requires …" tooltips. `true` leaves each file's own `enabled` in charge.
+
+```json
+"level_requirements_enabled": false
+```
+
+A `settings.json` from before 5.3.0 has no such line, which counts as `true`. Add it yourself to turn the requirements off.
+
+**Systems that use it:** `LevelRequirements`  
+**Multiplayer impact:** Set it on the server and restart. Clients get it when they join.
+
+---
+
 ### `vanilla_xp_conversion`
 
 | Property | Value |
@@ -107,6 +128,9 @@ When `true`, vanilla experience orbs a player picks up also count as RPG XP: min
 "vanilla_xp_conversion_rate": 1.0,
 "vanilla_xp_conversion_from_mob_kills": false
 ```
+
+> [!NOTE]
+> Updating from before 5.2.0? With `strict_config_mode` on (the default), RAS does not add new keys to a `settings.json` you already have. Add the three lines above yourself.
 
 With a rate of `1.0`, an orb worth 7 vanilla XP gives 7 RPG XP. The `+X VP` action bar message follows `show_vp_inaction_bar`.
 

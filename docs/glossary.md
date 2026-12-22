@@ -48,7 +48,7 @@ Definitions of terms used throughout the RPG Attribute System documentation.
 : A player's current progression level in RAS. Displayed in the HUD overlay and stats GUI. Higher levels grant attribute points.
 
 **Attribute**
-: A character stat that can be improved by spending attribute points. RAS ships with 8 attributes (Vitality, Attack Power, Attack Speed, Protection, Agility, Fortitude, Toughness, Exploration), supporting up to 15.
+: A character stat that can be improved by spending attribute points. RAS ships with 8 attributes (Vitality, Attack Power, Attack Speed, Protection, Agility, Fortitude, Toughness, Exploration), supporting up to 100.
 
 **Attribute Point**
 : A currency earned on level-up that can be spent to improve specific attributes. The default is 1 point per level.

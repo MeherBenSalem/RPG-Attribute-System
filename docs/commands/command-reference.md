@@ -29,7 +29,7 @@ Adds 5 levels to Steve.
 
 ## `/ras add attributes <id> <count>`
 
-**Description:** Adds attribute points to yourself. The attribute ID must be between 1 and 15 and must match a loaded `attribute_N.json` file. Points are credited to your spare points — you still need to allocate them in the GUI.
+**Description:** Adds attribute points to yourself. The attribute ID must be between 1 and 100 and must match a loaded `attribute_N.json` file. Points are credited to your spare points — you still need to allocate them in the GUI.
 
 **Permission:** OP level 4  
 **Console:** No (requires an executing entity)
@@ -38,7 +38,7 @@ Adds 5 levels to Steve.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `id` | Double (1–15) | The attribute number |
+| `id` | Double (1–100) | The attribute number |
 | `count` | Double | Number of points to add |
 
 **Example:**
@@ -47,7 +47,7 @@ Adds 5 levels to Steve.
 ```
 Adds 5 points to Attack Power (attribute 2) for yourself.
 
-**Error cases:** ID outside 1–15 range, no executing entity, attribute locked.
+**Error cases:** ID outside 1–100 range, no executing entity, attribute locked.
 
 ---
 
@@ -62,7 +62,7 @@ Adds 5 points to Attack Power (attribute 2) for yourself.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `id` | Double (1–15) | The attribute number |
+| `id` | Double (1–100) | The attribute number |
 | `count` | Double | Number of points to add |
 | `player` | Player selector | Target player |
 
@@ -206,7 +206,7 @@ Sets Steve's total VP to 10000.
 
 ## `/ras unlock <attribute>`
 
-**Description:** Sets `"lock": false` on the **server** `attribute_<id>.json` and syncs that change to every online player. The attribute ID must be between 1 and 15. This is a global config change, not a per-player unlock.
+**Description:** Sets `"lock": false` on the **server** `attribute_<id>.json` and syncs that change to every online player. The attribute ID must be between 1 and 100. This is a global config change, not a per-player unlock.
 
 **Permission:** OP level 4  
 **Console:** No
@@ -215,7 +215,7 @@ Sets Steve's total VP to 10000.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `attribute` | Double (1–15) | The attribute number to unlock |
+| `attribute` | Double (1–100) | The attribute number to unlock |
 
 **Example:**
 ```
@@ -223,7 +223,7 @@ Sets Steve's total VP to 10000.
 ```
 Unlocks attribute 9 in the server config for all players.
 
-**Error cases:** ID outside 1–15 range.
+**Error cases:** ID outside 1–100 range, or no `attribute_<id>.json` on the server (5.3.0+).
 
 ---
 
@@ -238,7 +238,7 @@ Unlocks attribute 9 in the server config for all players.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `attribute` | Double (1–15) | The attribute number to unlock |
+| `attribute` | Double (1–100) | The attribute number to unlock |
 | `target` | Player selector | Ignored for the lock write; present for selector convenience |
 
 **Example:**
@@ -251,7 +251,7 @@ Unlocks attribute 9 for Steve.
 
 ## `/ras lock <attribute>`
 
-**Description:** Sets `"lock": true` on the **server** `attribute_<id>.json` and syncs that change to every online player. The attribute ID must be between 1 and 15.
+**Description:** Sets `"lock": true` on the **server** `attribute_<id>.json` and syncs that change to every online player. The attribute ID must be between 1 and 100.
 
 **Permission:** OP level 4  
 **Console:** No
@@ -260,7 +260,7 @@ Unlocks attribute 9 for Steve.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `attribute` | Double (1–15) | The attribute number to lock |
+| `attribute` | Double (1–100) | The attribute number to lock |
 
 **Example:**
 ```
@@ -268,7 +268,7 @@ Unlocks attribute 9 for Steve.
 ```
 Locks attribute 8 in the server config for all players.
 
-**Error cases:** ID outside 1–15 range.
+**Error cases:** ID outside 1–100 range, or no `attribute_<id>.json` on the server (5.3.0+).
 
 ---
 
@@ -283,7 +283,7 @@ Locks attribute 8 in the server config for all players.
 
 | Argument | Type | Description |
 |----------|------|-------------|
-| `attribute` | Double (1–15) | The attribute number to lock |
+| `attribute` | Double (1–100) | The attribute number to lock |
 | `target` | Player selector | Ignored for the lock write; present for selector convenience |
 
 **Example:**

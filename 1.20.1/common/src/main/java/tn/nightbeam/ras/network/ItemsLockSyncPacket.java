@@ -31,7 +31,7 @@ public class ItemsLockSyncPacket {
 
     public static ItemsLockSyncPacket fromServerConfig() {
         return new ItemsLockSyncPacket(
-                Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled"),
+                tn.nightbeam.ras.util.LevelRequirements.itemsEnabled(),
                 Services.CONFIG.getBooleanValue("ras", "items_lock", "show_tooltip"),
                 tn.nightbeam.ras.util.ItemLockEntries.itemsList());
     }

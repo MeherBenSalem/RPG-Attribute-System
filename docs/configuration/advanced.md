@@ -10,6 +10,7 @@ Settings that affect internal behaviour, validation, migration, and rarely modif
 | Option | File | Default | Description |
 |--------|------|---------|-------------|
 | `strict_config_mode` | `settings.json` | `true` | Control whether missing keys are auto-added |
+| `level_requirements_enabled` | `settings.json` | `true` | One switch for all item and block requirements |
 | `validation_mode` | `settings.json` | `"warn"` | Config validation behaviour at startup |
 | `debug_performance` | `settings.json` | `false` | Extra debug logging |
 | `global_stats_ui_color` | `settings.json` | `"§4"` | Global UI colour code |
@@ -203,15 +204,15 @@ The actual active key is `init_val_starting_level`.
 
 ## Attribute ID Ranges
 
-RAS supports attribute IDs 1 through 15. `/ras add attributes`, `/ras unlock`, and `/ras lock` accept IDs **1–15**. The config system loads files named `attribute_1.json` through `attribute_15.json`.
+RAS supports attribute IDs 1 through 100 (1 through 15 before 5.3.0). `/ras add attributes`, `/ras unlock`, and `/ras lock` accept IDs **1–100**. The config system loads files named `attribute_1.json` through `attribute_100.json`. The Level Up screen scrolls when the attributes do not fit.
 
-Only IDs **1–8** are generated on first launch. IDs 9–15 are **not** created as placeholders. To add one:
+Only IDs **1–8** are generated on first launch. IDs 9–100 are **not** created as placeholders. To add one:
 
 1. Create `config/ras/attributes/attribute_N.json` with the required keys
 2. Set `"lock": false` if players should allocate it (missing `lock` already means unlocked)
-3. Or use `/ras unlock N` (OP 4) to write `lock: false` on the server file
+3. Or use `/ras unlock N` (OP 4) to write `lock: false` on the server file. From 5.3.0 the file must exist first
 
-Minecraft registry lock-flag attributes exist only for IDs 1–10 (`RpgAttributeSystemModAttributes`). GUI lock and `cmd_to_exc` still work for IDs 11–15.
+Minecraft registry lock-flag attributes exist only for IDs 1–10 (`RpgAttributeSystemModAttributes`). GUI lock and `cmd_to_exc` still work for IDs 11–100.
 
 ---
 
@@ -223,7 +224,7 @@ Attribute config files must follow the exact pattern:
 attribute_<number>.json
 ```
 
-- Numbers must be positive integers (1–15).
+- Numbers must be positive integers (1–100).
 - Files with names like `custom_vitality.json` or `attribute_one.json` are ignored.
 - Files ending in `.default.json` are skipped during scanning.
 - If two files map to the same number (e.g., `attribute_1.json` and `attribute_01.json`), a duplicate ID error is logged and the first file found is used.

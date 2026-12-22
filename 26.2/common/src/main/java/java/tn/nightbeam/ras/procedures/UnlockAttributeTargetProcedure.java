@@ -11,7 +11,8 @@ public class UnlockAttributeTargetProcedure {
 		if (!tn.nightbeam.ras.util.RasPermissions.requireAdmin(arguments.getSource()))
 			return;
 		int attributeId = (int) DoubleArgumentType.getDouble(arguments, "attribute");
-		if (attributeId < 1)
+		if (attributeId < 1
+				|| !tn.nightbeam.ras.util.RasPermissions.requireAttributeFile(arguments.getSource(), attributeId))
 			return;
 
 		Services.CONFIG.setBooleanValue("ras/attributes", "attribute_" + attributeId, "lock", false);

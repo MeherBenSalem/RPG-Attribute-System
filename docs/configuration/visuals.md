@@ -18,7 +18,7 @@ Settings that control the appearance of the stats GUI, combat stats display, and
 | `gui_shadow_color` | `stats_display.json` | `"#80F3E1B5"` | 6- or 8-digit hex | Book-GUI text underlay; `#00000000` hides it |
 | `totals` | `stats_display.json` | 4 entries | Array of formatted strings | Grouped attribute display sections |
 | `enable` | `display/settings.json` | `true` | Boolean | Show combat stats section in GUI |
-| `enable` (per-attribute) | `display/attribute_N.json` | `true` (1–8), `false` (9–15) | Boolean | Show this stat row in combat section |
+| `enable` (per-attribute) | `display/attribute_N.json` | `true` (1–8), `false` (9–100) | Boolean | Show this stat row in combat section |
 | `display_name` | `display/attribute_N.json` | Per-ID | String with `§` codes | Label shown for this stat row |
 | `attribute_namespace` | `display/attribute_N.json` | `"minecraft"` (1–8) | String | Attribute registry namespace |
 | `attribute_name` | `display/attribute_N.json` | Per-ID | String | Attribute registry name |
@@ -262,7 +262,7 @@ Master toggle for the combat stats display section of the stats GUI. Set to `fal
 
 ## Per-Attribute Display Rows
 
-**Files:** `config/ras/display/attribute_1.json` through `attribute_15.json`
+**Files:** `config/ras/display/attribute_1.json` through `attribute_100.json`
 
 These control individual rows in the combat stats section of the stats GUI — they show the actual Minecraft attribute values (not the mod's RPG attribute values).
 
@@ -276,7 +276,7 @@ enable
 
 When `true`, this display row appears in the combat stats section.
 
-**Default Value:** `true` for IDs 1–8, `false` for 9–15
+**Default Value:** `true` for IDs 1–8, `false` for 9–100
 
 ---
 
@@ -387,7 +387,7 @@ icon_path
 | 6 | `screens/att_6.png` |
 | 7 | `screens/att_7.png` |
 | 8 | `screens/att_8.png` |
-| 9–15 | Not generated. If `icon_path` is omitted, the GUI reuses `att_1.png`–`att_10.png` (ID 11 → `att_1`, 12 → `att_2`, …). |
+| 9–100 | Not generated. If `icon_path` is omitted, the GUI reuses `att_1.png`–`att_10.png` (ID 11 → `att_1`, 12 → `att_2`, …). |
 
 The jar does **not** ship `att_11.png` and above. Setting `icon_path` to a missing file shows the missing-texture placeholder (often mistaken for a lock). Locked rows (`"lock": true`) fade the icon on purpose.
 

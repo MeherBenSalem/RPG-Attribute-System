@@ -264,6 +264,9 @@ public class ConfigInitializer {
                         "[level]" + lvl + "[levelEnd][xp]" + xp + "[xpEnd]");
             }
         }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "level_requirements_enabled")) {
+            Services.CONFIG.setBooleanValue(dir, file, "level_requirements_enabled", true);
+        }
         if (!Services.CONFIG.arrayKeyExists(dir, file, "allowSummonXP")) {
             Services.CONFIG.setBooleanValue(dir, file, "allowSummonXP", true);
         }

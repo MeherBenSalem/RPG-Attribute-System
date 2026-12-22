@@ -33,7 +33,7 @@ public class FabricRpgAttributeSystemModEvents {
     };
 
     private static boolean isItemsLockEnabled() {
-        return Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled");
+        return ItemLocks.enabled();
     }
 
     private static void sendItemLockMessage(Player player, String message) {

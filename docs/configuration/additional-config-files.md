@@ -6,9 +6,9 @@
 
 ## Per-Attribute Configs
 
-**Files:** `config/ras/attributes/attribute_1.json` … `attribute_15.json`
+**Files:** `config/ras/attributes/attribute_1.json` … `attribute_100.json`
 
-Each attribute file configures one RPG attribute. The mod ships with 8 default attributes (IDs 1–8). IDs 9–15 are **not** generated. You can add up to 15 attributes total by creating additional `attribute_X.json` files.
+Each attribute file configures one RPG attribute. The mod ships with 8 default attributes (IDs 1–8). IDs 9–100 are **not** generated. You can have up to 100 attributes (15 before 5.3.0) by creating additional `attribute_X.json` files.
 
 ### `display_name`
 
@@ -463,7 +463,7 @@ In 1.20.1, bosses used randomized VP: `random(min_drop_rate, max_drop_rate) × b
 | **Type** | Boolean |
 | **Default** | `true` |
 
-Master toggle for the item lock system. When `true`, players cannot use items in `items_list` unless their attribute level meets the requirement.
+Master toggle for the item lock system. `level_requirements_enabled: false` in `settings.json` turns it off too, together with the block locks. When `true`, players cannot use items in `items_list` unless their attribute level meets the requirement.
 
 **Multiplayer impact:** Enforced on the **server**. Also synced to clients on join (with `show_tooltip` and `items_list`) so tooltips stay accurate. Players must **re-join** after you change this on a live server.
 
@@ -538,7 +538,7 @@ Format: `[item]ITEM_ID[itemEnd][attribute]ATTRIBUTE_ID[attributeEnd][level]REQUI
 | **Type** | Boolean |
 | **Default** | `true` |
 
-Master toggle. When `true`, players cannot break blocks in `blocks_list` unless their RPG level meets the requirement.
+Master toggle. `level_requirements_enabled: false` in `settings.json` turns it off too, together with the item locks. When `true`, players cannot break blocks in `blocks_list` unless their RPG level meets the requirement.
 
 **Systems that use it:** `GameplayRulesProcedure.shouldCancelBlockBreak()`  
 **Multiplayer impact:** Server-side only. Safe to change live.
@@ -706,13 +706,13 @@ Master toggle for the **combat stats display sections** in the stats GUI. Set to
 
 ## Display — Per-Attribute Sections
 
-**Files:** `config/ras/display/attribute_1.json` … `attribute_15.json`
+**Files:** `config/ras/display/attribute_1.json` … `attribute_100.json`
 
 These control the **combat stats section** of the stats GUI — the rows that show actual Minecraft attribute values (not the mod's RPG attribute values).
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `enable` | Boolean | `true` (1–8), `false` (9–15) | Show this display row |
+| `enable` | Boolean | `true` (1–8), `false` (9–100) | Show this display row |
 | `display_name` | String | Per-ID | Label with color formatting |
 | `attribute_namespace` | String | `"minecraft"` (1–8) | Attribute registry namespace |
 | `attribute_name` | String | Per-ID | Attribute registry name |

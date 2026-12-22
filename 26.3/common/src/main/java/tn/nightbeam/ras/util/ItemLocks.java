@@ -22,7 +22,7 @@ public final class ItemLocks {
     }
 
     public static boolean enabled() {
-        return Services.CONFIG.getBooleanValue("ras", "items_lock", "enabled");
+        return LevelRequirements.itemsEnabled();
     }
 
     public static String itemKey(ItemStack stack) {

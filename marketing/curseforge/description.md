@@ -73,7 +73,7 @@ The progression system under the new screen:
 
 - **Valor Points from combat.** Earn VP based on a mob's max health, with per-dimension multipliers and optional per-mob and per-tag rules, difficulty weighting and armor weighting.
 - **Your own curve.** Configure the XP curve, per-level overrides, scale intervals, maximum level and points per level.
-- **Data-driven attributes.** Eight attributes ship by default, and up to 15 are supported. Each has a base value, per-point gain, cap, lock state, icon, description and commands, so it can drive any vanilla or modded attribute.
+- **Data-driven attributes.** Eight attributes ship by default, and up to 100 are supported. Each has a base value, per-point gain, cap, lock state, icon, description and commands, so it can drive any vanilla or modded attribute.
 - **Respec** with `/ras respec` or the **Scroll of Rebirth**, with optional costs, cooldowns and permissions.
 - **Build templates** players apply with one command, such as `/ras template apply warrior`.
 - **Item and block locks** tied to attribute or RPG level, with colored requirement tooltips.

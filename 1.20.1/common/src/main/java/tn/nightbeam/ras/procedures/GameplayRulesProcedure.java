@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import tn.nightbeam.ras.platform.Services;
+import tn.nightbeam.ras.util.LevelRequirements;
 
 public class GameplayRulesProcedure {
     public static void handleEntityKill(LevelAccessor world, Entity killer, Entity killed) {
@@ -76,7 +77,7 @@ public class GameplayRulesProcedure {
     }
 
     private static int getRequiredBlockLevel(BlockState state, Player player) {
-        if (state == null || player == null || !Services.CONFIG.getBooleanValue("ras", "blocks_lock", "enabled")) {
+        if (state == null || player == null || !LevelRequirements.blocksEnabled()) {
             return 0;
         }
 

@@ -40,16 +40,16 @@ Yes. All config files in `config/ras/` are JSON and fully portable between serve
 
 ### How do I add a custom attribute?
 
-Create `config/ras/attributes/attribute_N.json` where N is 9–15. Fill in the required keys (`display_name`, `cmd_to_exc`, `init_val_attribute`, `max_level`). The attribute will be loaded on next restart. See [Customization Guide](guides/customization.md#custom-attributes).
+Create `config/ras/attributes/attribute_N.json` where N is 9–100. Fill in the required keys (`display_name`, `cmd_to_exc`, `init_val_attribute`, `max_level`). The attribute will be loaded on next restart. See [Customization Guide](guides/customization.md#custom-attributes).
 
-### How do I unlock attributes 9–15?
+### How do I unlock attributes 9–100?
 
-The mod only **generates** attributes 1–8. IDs 9–15 exist only if you create `config/ras/attributes/attribute_N.json`.
+The mod only **generates** attributes 1–8. IDs 9–100 exist only if you create `config/ras/attributes/attribute_N.json`.
 
 - If you omit `lock`, it is treated as **unlocked** (`false`).
 - If you set `"lock": true`, the stats GUI fades that row and blocks allocation.
 - `/ras unlock <id>` (OP 4) writes `"lock": false` on the **server** file and syncs it to everyone. It is not a per-player unlock.
-- `/ras unlock` / `/ras lock` / `/ras add attributes` accept IDs **1–15**.
+- `/ras unlock` / `/ras lock` / `/ras add attributes` accept IDs **1–100** (1–15 before 5.3.0).
 
 ### How do I remove an attribute completely?
 
@@ -94,6 +94,12 @@ When `shared_xp_enabled` is `true`, a percentage of kill VP is shared among near
 VP is RAS's internal XP currency (stored in player NBT). Vanilla XP is Minecraft's experience system (the green bar). When `use_vanilla_xp` is `true`, a kill pays VP equal to the vanilla XP the mob drops (on every loader since 5.1.2; Fabric paid nothing before). XP from other sources, such as mining, smelting or other mods, is not converted. When `false`, mob kills grant VP directly with no vanilla XP involved.
 
 ## Items & Blocks
+
+### How do I turn off all level requirements for tools and blocks?
+
+Set `"level_requirements_enabled": false` in `config/ras/settings.json` (5.3.0+) and restart. No tool, weapon, armor or block needs a level any more. If your `settings.json` is from an earlier version the line isn't there yet, so add it yourself.
+
+In every version you can also set `"enabled": false` in `config/ras/items_lock.json` (tools, weapons, armor) and in `config/ras/blocks_lock.json` (blocks).
 
 ### Why can't I use my diamond sword?
 

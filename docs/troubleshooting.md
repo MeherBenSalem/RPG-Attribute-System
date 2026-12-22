@@ -96,7 +96,7 @@
 
 **Symptom:** Block breaking is cancelled with a "requires level X" message.
 
-**Fix:** Either level up to meet the requirement, or disable block locking in `config/ras/blocks_lock.json` by setting `enabled` to `false`. To adjust the requirement level, edit the `blocks_list` entries.
+**Fix:** Either level up to meet the requirement, or disable block locking in `config/ras/blocks_lock.json` by setting `enabled` to `false`. `level_requirements_enabled: false` in `config/ras/settings.json` (5.3.0+) turns off item and block requirements together. To adjust the requirement level, edit the `blocks_list` entries.
 
 ---
 
