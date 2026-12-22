@@ -86,6 +86,26 @@ class RecoveryTests(unittest.TestCase):
         recovery.latest_receipt(runs,{'1':uncertain,'2':{'jobs':[]}},3,1)
         with self.assertRaises(ValueError):recovery.latest_receipt(runs,{'1':uncertain,'2':{'jobs':[]}},3,2)
 
+    def test_finish_release_guards_the_upload_and_refuses_a_second_attempt(self):
+        import yaml
+        root=Path(__file__).resolve().parents[1]
+        workflow=yaml.safe_load((root/'.github/workflows/finish-release.yml').read_text())
+        self.assertEqual('publish-${{ github.repository }}',workflow['concurrency']['group'])
+        steps=workflow['jobs']['publish']['steps'];names=[step.get('name') for step in steps]
+        guard=steps[names.index('Same-day guard (only this same version may continue)')]
+        self.assertEqual(names.index('Upload CurseForge')-1,steps.index(guard))
+        self.assertEqual('${{ steps.resolve.outputs.commit }}',guard['env']['RESUME_COMMIT'])
+        self.assertIn('--finish-version',steps[names.index('Validate the build and journal this run continues from')]['run'])
+        self.assertNotIn('RESUME_VERSION',(root/'.github/workflows/publish.yml').read_text())
+        def finish(conclusion):return {'jobs':[{'name':'publish','status':'completed','steps':[{'name':'Upload CurseForge','conclusion':conclusion}]}]}
+        runs={'workflow_runs':[{'id':7,'display_title':'Finish release 5.3.0'},{'id':8,'display_title':'Finish release 5.2.0'}]}
+        for conclusion,blocked in [('skipped',False),('failure',True),('success',True)]:
+            with patch.object(recovery,'request',return_value=runs),patch.object(recovery,'read_jobs',return_value=finish(conclusion)):
+                if blocked:
+                    with self.assertRaises(ValueError):recovery.check_no_prior_finish('5.3.0')
+                else:recovery.check_no_prior_finish('5.3.0')
+                recovery.check_no_prior_finish('5.4.0')
+
     def test_same_day_guard_runs_before_build_and_again_before_the_real_upload(self):
         import yaml
         workflow=yaml.safe_load((Path(__file__).resolve().parents[1]/'.github/workflows/publish.yml').read_text())
@@ -109,7 +129,7 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(upload_name,counted[0])
             self.assertIn('Publish/resume verified binaries with per-loader dependencies',counted)
             self.assertEqual(recovery.UPLOAD_STEPS,set(counted)&recovery.UPLOAD_STEPS)
-            self.assertEqual('publish.yml',guard['env']['PUBLISH_WORKFLOW'])
+            self.assertEqual('publish.yml|finish-release.yml',guard['env']['PUBLISH_WORKFLOW'])
             self.assertEqual('${{ secrets.CURSEFORGE_API_KEY }}',guard['env']['CURSEFORGE_API_KEY'])
             self.assertEqual('${{ github.token }}',guard['env']['GITHUB_TOKEN'])
         self.assertEqual('${{ needs.resolve.outputs.dry_run }}',again['env']['DRY_RUN'])

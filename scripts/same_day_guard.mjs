@@ -8,18 +8,27 @@
 //   1. CurseForge: the project's files (Core API, needs CURSEFORGE_API_KEY; files still in review may not show).
 //   2. GitHub: earlier successful Publish runs of this repo whose upload step actually ran (not dry runs). The upload
 //      step was called "Upload Modrinth + CurseForge" before 24 Nov 2026, so both names count.
+// One release can need more than one run. With RESUME_VERSION and RESUME_COMMIT set (Finish release only), files of
+// exactly that version and Publish runs of exactly that commit don't count, so the missing files of the version
+// released today can go up. Anything else released today still blocks.
 // It fails closed: if a source can't be read on a real release, the release stops. On a dry run it only reports.
 //
 // Env: CURSEFORGE_ID, CURSEFORGE_API_KEY, GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID,
-//      GITHUB_API_URL, GITHUB_STEP_SUMMARY, PUBLISH_WORKFLOW (file name, default publish.yml),
+//      GITHUB_API_URL, GITHUB_STEP_SUMMARY, PUBLISH_WORKFLOW (file names separated by "|", default publish.yml),
 //      UPLOAD_STEP (upload step names separated by "|", default DEFAULT_UPLOAD_STEPS), RELEASE_TZ (default Africa/Tunis),
-//      DRY_RUN ("true" to report only).
+//      DRY_RUN ("true" to report only), RESUME_VERSION + RESUME_COMMIT (see above).
 
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const DEFAULT_TZ = "Africa/Tunis";
 export const DEFAULT_UPLOAD_STEPS = "Upload CurseForge|Upload Modrinth + CurseForge";
+
+// True only for this mod's jars of exactly the given version.
+export function isFileOfVersion(fileName, version) {
+  const match = /^rpg_attribute_system-(?:fabric|forge|neoforge)-\d+(?:\.\d+)+-(\d+\.\d+\.\d+)\.jar$/.exec(String(fileName));
+  return Boolean(match && version && match[1] === version);
+}
 
 export function dayIn(date, timeZone = DEFAULT_TZ) {
   // en-CA formats as YYYY-MM-DD.
@@ -34,28 +43,34 @@ async function getJson(fetchImpl, url, headers = {}) {
   return res.json();
 }
 
-export async function checkCurseForge({ fetchImpl, id, apiKey, today, timeZone }) {
+export async function checkCurseForge({ fetchImpl, id, apiKey, today, timeZone, resumeVersion }) {
   const body = await getJson(fetchImpl, `https://api.curseforge.com/v1/mods/${encodeURIComponent(id)}/files?pageSize=50&index=0`, {
     "x-api-key": apiKey,
   });
   return (body.data || [])
     .filter((f) => dayIn(f.fileDate, timeZone) === today)
+    .filter((f) => !isFileOfVersion(f.fileName, resumeVersion))
     .map((f) => `CurseForge ${f.fileName} (${f.fileDate})`);
 }
 
-export async function checkGitHub({ fetchImpl, api, repo, token, workflow, uploadStep, currentRunId, today, timeZone }) {
+export async function checkGitHub({ fetchImpl, api, repo, token, workflow, uploadStep, currentRunId, today, timeZone, resumeCommit }) {
   const headers = { Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28" };
   // Runs created in the last 48 hours cover "today" in any time zone; the day test below is done in RELEASE_TZ.
   const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString().slice(0, 10);
-  const runs = await getJson(
-    fetchImpl,
-    `${api}/repos/${repo}/actions/workflows/${encodeURIComponent(workflow)}/runs?per_page=50&created=%3E%3D${since}`,
-    headers,
-  );
+  const runs = [];
+  for (const file of String(workflow).split("|").map((n) => n.trim()).filter(Boolean)) {
+    const page = await getJson(
+      fetchImpl,
+      `${api}/repos/${repo}/actions/workflows/${encodeURIComponent(file)}/runs?per_page=50&created=%3E%3D${since}`,
+      headers,
+    );
+    runs.push(...(page.workflow_runs || []));
+  }
   const names = new Set(String(uploadStep).split("|").map((n) => n.trim()).filter(Boolean));
   const hits = [];
-  for (const run of runs.workflow_runs || []) {
+  for (const run of runs) {
     if (String(run.id) === String(currentRunId)) continue;
+    if (resumeCommit && run.head_sha === resumeCommit) continue;
     if (dayIn(run.run_started_at || run.created_at, timeZone) !== today) continue;
     const jobs = await getJson(fetchImpl, `${api}/repos/${repo}/actions/runs/${run.id}/jobs?per_page=50`, headers);
     const uploaded = (jobs.jobs || []).some((j) =>
@@ -76,12 +91,19 @@ export async function runGuard(env = process.env, { fetchImpl = fetch, now = new
   const dryRun = String(env.DRY_RUN || "").toLowerCase() === "true";
   const hits = [];
   const problems = [];
+  const resumeVersion = env.RESUME_VERSION || "";
+  const resumeCommit = env.RESUME_COMMIT || "";
+  if (resumeVersion || resumeCommit) {
+    if (!/^\d+\.\d+\.\d+$/.test(resumeVersion) || !/^[0-9a-f]{40}$/.test(resumeCommit))
+      problems.push("Resume: needs both an exact version and its full commit");
+    else log(`Finishing release ${resumeVersion} (${resumeCommit}): its own files and Publish runs don't count`);
+  }
 
   const sources = [
     [
       "CurseForge",
       env.CURSEFORGE_ID && env.CURSEFORGE_API_KEY,
-      () => checkCurseForge({ fetchImpl, id: env.CURSEFORGE_ID, apiKey: env.CURSEFORGE_API_KEY, today, timeZone }),
+      () => checkCurseForge({ fetchImpl, id: env.CURSEFORGE_ID, apiKey: env.CURSEFORGE_API_KEY, today, timeZone, resumeVersion }),
     ],
     [
       "GitHub",
@@ -97,6 +119,7 @@ export async function runGuard(env = process.env, { fetchImpl = fetch, now = new
           currentRunId: env.GITHUB_RUN_ID,
           today,
           timeZone,
+          resumeCommit,
         }),
     ],
   ];

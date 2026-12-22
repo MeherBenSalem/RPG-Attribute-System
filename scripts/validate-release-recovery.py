@@ -129,6 +129,15 @@ def check_fresh(runs,job_payloads,current_run_id):
             raise ValueError('A prior publication invocation exists. Recover its latest artifacts/receipts; never blindly start over.')
 
 
+def check_no_prior_finish(version):
+    """Finish release keeps its own journal, so a second attempt for one version must be reconciled by hand."""
+    runs=request('/actions/workflows/finish-release.yml/runs?per_page=100').get('workflow_runs')
+    if not isinstance(runs,list): raise ValueError('Malformed Finish release history')
+    prior=[run for run in runs if run.get('display_title')=='Finish release '+version]
+    check_fresh(prior,{str(run['id']):read_jobs(run['id']) for run in prior if str(run['id'])!=os.environ.get('GITHUB_RUN_ID')},
+                os.environ.get('GITHUB_RUN_ID'))
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--commit',required=True)
@@ -136,6 +145,7 @@ def main():
     parser.add_argument('--receipt-run-id')
     parser.add_argument('--current-run-id')
     parser.add_argument('--check-fresh',action='store_true')
+    parser.add_argument('--finish-version',help='Also refuse if a Finish release run already uploaded for this version')
     args=parser.parse_args()
     if not re.fullmatch(r'[0-9a-f]{40}',args.commit): raise ValueError('Invalid source commit')
     for value in [args.source_run_id,args.receipt_run_id,args.current_run_id]:
@@ -152,6 +162,7 @@ def main():
         return
     if not args.source_run_id or not args.receipt_run_id: raise ValueError('Source and receipt run IDs required')
     if not args.current_run_id: raise ValueError('Current recovery run ID required')
+    if args.finish_version: check_no_prior_finish(args.finish_version)
     history=request('/actions/workflows/publish.yml/runs?head_sha='+args.commit+'&per_page=100').get('workflow_runs')
     if not isinstance(history,list) or len(history)>=100: raise ValueError('Cannot establish complete publication history')
     relevant_jobs={str(run['id']):read_jobs(run['id'])

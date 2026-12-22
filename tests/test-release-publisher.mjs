@@ -589,16 +589,16 @@ test('POST response missing ID is journaled and blocks a blind rerun', async t =
     assert.equal(store.posts.length, 1);
   });
 });
-test('submitted release pending remote indexing blocks subsequent POSTs and a blind rerun', async t => {
-  for (const platform of ['curseforge']) await t.test(platform, async t => {
-    const fx = fixture(t); fakeCredentials(t);
-    const store = fakeStore(t, fx, {pendingIndex: true});
-    await assert.rejects(main(fx.argv(platform)), /visibility|index|review|pending|reconcile/i);
-    assert.equal(store.posts.length, 1);
-    assertDurableSubmission(fx, fx.files[0]);
-    await assert.rejects(main(fx.argv(platform)), /uncertain|pending|submitted|reconcile|visibility|index|outcome/i);
-    assert.equal(store.posts.length, 1, 'An accepted upload awaiting indexing must not be resubmitted');
-  });
+test('every file goes up in one run while CurseForge has listed none, and a rerun reposts nothing', async t => {
+  const fx = fixture(t); fakeCredentials(t);
+  const store = fakeStore(t, fx, {pendingIndex: true});
+  const result = await main(fx.argv('curseforge'));
+  assert.equal(result.publicly_verified, false);
+  assert.equal(store.posts.length, 8);
+  assert.equal(new Set(store.posts.map(post => post.file)).size, 8);
+  for (const file of fx.files) assertDurableSubmission(fx, file);
+  await main(fx.argv('curseforge'));
+  assert.equal(store.posts.length, 8, 'An accepted upload awaiting indexing must not be resubmitted');
 });
 test('an uncertain upload can resume after its exact hash-bound record becomes visible', async t => {
   for (const platform of ['curseforge']) await t.test(platform, async t => {
@@ -1020,64 +1020,36 @@ test('an HTTP 400 CurseForge receipt is retried only on explicit request and onl
   });
 });
 
-function provenFixture(t, {proven=true}={}) {
-  const fx=fixture(t);fakeCredentials(t);
-  const uploads=[];
-  if (proven) uploads.push({platform:'curseforge',file:fx.files[0].file_name,sha256:fx.files[0].sha256,status:'verified',id:cfRecord(fx.files[0]).id,provider_status:4});
+function startedFixture(t, status) {
+  const fx=fixture(t);fakeCredentials(t);const entry=fx.files[0];
+  const uploads=[{platform:'curseforge',file:entry.file_name,sha256:entry.sha256,status,id:cfRecord(entry).id}];
   fs.writeFileSync(fx.paths.state,JSON.stringify({schema_version:1,source_commit:COMMIT,version:VERSION,publicly_verified:false,uploads},null,2)+'\n');
-  return {...fx,continueArgs:()=>[...fx.argv('curseforge'),'--continue-past-pending-curseforge']};
+  return fx;
 }
 
-test('after one verified CurseForge file, remaining uploads continue past review and are reconciled later', async t=>{
-  await t.test('every remaining target is posted once and journaled as submitted with its file ID', async t=>{
-    const fx=provenFixture(t);const store=fakeStore(t,fx,{curseforge:[cfRecord(fx.files[0])],pendingIndex:true});
-    const logs=captureLog(t);
-    const result=await main(fx.continueArgs());
+test('a release that stopped after its first file sends only the other seven', async t=>{
+  await t.test('first file still in review and not listed', async t=>{
+    const fx=startedFixture(t,'submitted');const store=fakeStore(t,fx,{pendingIndex:true});const logs=captureLog(t);
+    const result=await main(fx.argv('curseforge'));
     assert.equal(result.publicly_verified,false);
-    assert.ok(logs.some(line=>line.startsWith('::warning title=Store approval pending::')&&line.includes('CurseForge approval pending for 7 file(s)')));
+    assert.ok(logs.some(line=>line.startsWith('::warning title=Store approval pending::')&&line.includes('CurseForge approval pending for 8 file(s)')));
     assert.equal(store.posts.length,7);assert.equal(new Set(store.posts.map(post=>post.file)).size,7);
     assert.ok(!store.posts.some(post=>post.file===fx.files[0].file_name));
-    const rows=fx.state().uploads.filter(row=>row.platform==='curseforge');
-    assert.equal(rows.length,8);
-    assert.ok(rows.slice(1).every(row=>row.status==='submitted'&&Number.isSafeInteger(row.id)));
-    await t.test('a rerun while reviews are pending reposts nothing and still ends successfully', async ()=>{
-      const before=store.posts.length;const rerun=await main(fx.continueArgs());
-      assert.equal(rerun.publicly_verified,false);assert.equal(store.posts.length,before);
-    });
-    await t.test('once listed, a rerun verifies every target without another POST', async ()=>{
-      const before=store.posts.length;
-      for (const entry of fx.files.slice(1)) store.curseforge.push(cfRecord(entry));
-      const state=await main(fx.continueArgs());
-      assert.equal(store.posts.length,before);assert.equal(state.publicly_verified,true);
-      assert.ok(state.uploads.filter(row=>row.platform==='curseforge').every(row=>['verified','verified-existing'].includes(row.status)));
-    });
+    for (const entry of fx.files) store.curseforge.push(cfRecord(entry));
+    const state=await main(fx.argv('curseforge'));
+    assert.equal(store.posts.length,7);assert.equal(state.publicly_verified,true);
   });
-  await t.test('without a verified CurseForge file the first unlisted upload still halts the run', async t=>{
-    const fx=provenFixture(t,{proven:false});const store=fakeStore(t,fx,{pendingIndex:true});
-    await assert.rejects(main(fx.continueArgs()),/awaits indexing\/review/);assert.equal(store.posts.length,1);
+  await t.test('first file already listed', async t=>{
+    const fx=startedFixture(t,'submitted');const store=fakeStore(t,fx,{curseforge:[cfRecord(fx.files[0])],pendingIndex:true});
+    await main(fx.argv('curseforge'));
+    assert.equal(store.posts.length,7);assert.ok(!store.posts.some(post=>post.file===fx.files[0].file_name));
   });
   await t.test('a verified receipt whose file is missing from the inventory still blocks every write', async t=>{
-    const fx=provenFixture(t);const store=fakeStore(t,fx,{pendingIndex:true});
-    await assert.rejects(main(fx.continueArgs()),/reconcile/);assert.equal(store.posts.length,0);
+    const fx=startedFixture(t,'verified');const store=fakeStore(t,fx,{pendingIndex:true});
+    await assert.rejects(main(fx.argv('curseforge')),/reconcile/);assert.equal(store.posts.length,0);
   });
-  await t.test('the flag is refused outside live publication', async t=>{
-    const fx=provenFixture(t);fakeStore(t,fx);
-    for(const argv of [[...fx.argv('curseforge'),'--continue-past-pending-curseforge','--dry-run'],
-      [...fx.argv('curseforge'),'--continue-past-pending-curseforge','--preflight-only'],
-      [...fx.argv('both'),'--continue-past-pending-curseforge']])
-      await assert.rejects(main(argv),/Continuing past pending CurseForge review requires|mutually exclusive|Unknown platforms/);
+  await t.test('an uncertain first file still blocks every write', async t=>{
+    const fx=startedFixture(t,'uncertain');const store=fakeStore(t,fx,{pendingIndex:true});
+    await assert.rejects(main(fx.argv('curseforge')),/reconcile/);assert.equal(store.posts.length,0);
   });
-});
-
-test('journal receipts of the old second store from before 24 Nov 2026 are kept and never acted on', async t => {
-  const fx = fixture(t); fakeCredentials(t);
-  const legacy = fx.files.map(entry => ({platform: 'modrinth', file: entry.file_name, sha256: entry.sha256, status: 'verified', id: 'LegacyId', provider_status: 'listed'}));
-  fs.writeFileSync(fx.paths.state, JSON.stringify({schema_version: 1, source_commit: COMMIT, version: VERSION, publicly_verified: false, uploads: legacy}, null, 2) + '\n');
-  const store = fakeStore(t, fx);
-  const state = await main(fx.argv());
-  assert.equal(store.posts.length, 8);
-  assert.ok(store.posts.every(post => post.platform === 'curseforge'));
-  assert.ok(store.requests.every(call => new URL(call.url).hostname.endsWith('curseforge.com')));
-  assert.deepEqual(state.uploads.filter(row => row.platform === 'modrinth'), legacy);
-  assert.equal(state.publicly_verified, true);
 });

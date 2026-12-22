@@ -1,0 +1,127 @@
+# Uploads the missing files of a version whose Publish run stopped partway, using main's publisher on the exact JARs
+# that Publish run built. It never rebuilds, and never posts a file that CurseForge or the upload journal already has.
+# Same-day guard: only files and Publish runs of this same version are let through; any other release today blocks it.
+name: Finish release
+run-name: Finish release ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to finish (its v<version> tag must exist and equal VERSION on main)
+        required: true
+        type: string
+      source_run_id:
+        description: Publish run that built the eight JARs
+        required: true
+        type: string
+      receipt_run_id:
+        description: Latest Publish run holding the upload journal
+        required: true
+        type: string
+      preflight_only:
+        description: Check everything against CurseForge without uploading
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  # Shared with Publish: never two uploads at once.
+  group: publish-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+      RECEIPT_RUN_ID: ${{ inputs.receipt_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve the release commit and fail closed
+        id: resolve
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo 'Finish release runs from main only.'; exit 1; }
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo 'Re-runs lose the upload journal; reconcile and dispatch a new run.'; exit 1; }
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid version'; exit 1; }
+          [ "$(tr -d '[:space:]' < VERSION)" = "$RELEASE_VERSION" ] || { echo 'VERSION on main differs'; exit 1; }
+          commit=$(git rev-parse --verify "refs/tags/v$RELEASE_VERSION^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD
+          git diff --exit-code --stat "$commit" HEAD -- VERSION patchnotes 1.20.1 1.21.1 26.2 26.3 scripts/release-dependencies.json scripts/verify-release-artifacts.py
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Validate the build and journal this run continues from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ steps.resolve.outputs.commit }}
+        run: python3 scripts/validate-release-recovery.py --commit "$SOURCE_COMMIT" --source-run-id "$SOURCE_RUN_ID" --receipt-run-id "$RECEIPT_RUN_ID" --current-run-id "$GITHUB_RUN_ID" --finish-version "$RELEASE_VERSION"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ras-release-${{ steps.resolve.outputs.commit }}-*
+          path: release-jars
+          merge-multiple: true
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-provenance-${{ steps.resolve.outputs.commit }}
+          path: prior-release-provenance
+          run-id: ${{ inputs.receipt_run_id }}
+          github-token: ${{ github.token }}
+      - name: Restore the upload journal
+        run: |
+          test -f prior-release-provenance/publication-receipts.json
+          cp prior-release-provenance/publication-receipts.json publication-receipts.json
+          python3 -c "import json;[print(r['file'],r['status'],r.get('id')) for r in json.load(open('publication-receipts.json'))['uploads']]"
+      - name: Verify complete inventory/internal metadata/source/hash binding
+        env:
+          SOURCE_COMMIT: ${{ steps.resolve.outputs.commit }}
+        run: python3 scripts/verify-release-artifacts.py --directory release-jars --version "$RELEASE_VERSION" --commit "$SOURCE_COMMIT" --output verified-release.json
+      - name: Check against CurseForge without uploading
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+        run: |
+          test -n "${CURSEFORGE_ID:-}" || { echo "Set the repo variable CURSEFORGE_ID" >&2; exit 1; }
+          node scripts/publish-verified-release.mjs --manifest verified-release.json --directory release-jars --dependencies scripts/release-dependencies.json --changelog "patchnotes/$RELEASE_VERSION.md" --state publication-receipts.json --platforms curseforge --preflight-only
+      - name: Same-day guard (only this same version may continue)
+        env:
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PUBLISH_WORKFLOW: publish.yml|finish-release.yml
+          UPLOAD_STEP: Upload CurseForge|Publish/resume verified binaries with per-loader dependencies|Upload Modrinth + CurseForge
+          RESUME_VERSION: ${{ inputs.version }}
+          RESUME_COMMIT: ${{ steps.resolve.outputs.commit }}
+          DRY_RUN: ${{ inputs.preflight_only }}
+        run: node scripts/same_day_guard.mjs
+      # The job name "publish" and this step name are what the guard and the recovery check look for.
+      - name: Upload CurseForge
+        if: ${{ !inputs.preflight_only }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+        run: node scripts/publish-verified-release.mjs --manifest verified-release.json --directory release-jars --dependencies scripts/release-dependencies.json --changelog "patchnotes/$RELEASE_VERSION.md" --state publication-receipts.json --platforms curseforge
+      - name: Show the upload journal
+        if: always()
+        run: |
+          test ! -f publication-receipts.json || python3 -c "import json;[print(r['file'],r['status'],r.get('id')) for r in json.load(open('publication-receipts.json'))['uploads']]"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-provenance-${{ steps.resolve.outputs.commit || 'unresolved' }}
+          path: |
+            verified-release.json
+            publication-receipts.json
+          if-no-files-found: ignore

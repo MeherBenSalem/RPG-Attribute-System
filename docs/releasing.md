@@ -28,11 +28,17 @@ Upload receipts are atomically saved **before** a POST. Timeout, lost/invalid re
 
 Public success requires CurseForge `isAvailable: true` + Approved/Released, in addition to matching bytes and metadata. Submitted/pending review is not a completed public release, and the journal keeps `publicly_verified: false` until a later run sees every file public.
 
-CurseForge reviews every new file, so a real release normally ends with its CurseForge files awaiting approval. When every selected file was accepted (each has a provider file ID and the status `submitted`, `pending-publication`, `verified` or `verified-existing`), the publish step **succeeds** and prints a GitHub `::warning::` saying how many files await CurseForge approval. A later run with the retained journal reconciles them without posting anything twice. Real errors still fail the step: an uncertain or failed upload, a missing provider ID, an incomplete inventory, or a CurseForge file that review refused or removed (file status ChangesRequired, Rejected, MalwareDetected, Deleted or FailedPublishing).
+CurseForge reviews every new file, so a real release normally ends with its CurseForge files awaiting approval. When every selected file was accepted (each has a provider file ID and the status `submitted`, `pending-publication`, `verified` or `verified-existing`), the publish step **succeeds** and prints a GitHub `::warning::` saying how many files await CurseForge approval. A later run with the retained journal reconciles them without posting anything twice. All eight files go up in one run: an accepted file does not wait for its review before the next one is sent. Real errors still fail the step: an uncertain or failed upload, a missing provider ID, an incomplete inventory, or a CurseForge file that review refused or removed (file status ChangesRequired, Rejected, MalwareDetected, Deleted or FailedPublishing).
 
 ## Same-day guard
 
-Never release a second update of RAS on the same day. `scripts/same_day_guard.mjs` (tests: `node --test scripts/same_day_guard.test.mjs`, run by Verify) checks the calendar day in Africa/Tunis against the CurseForge project's files and this repository's earlier Publish runs whose `Upload CurseForge` step (called `Publish/resume verified binaries with per-loader dependencies` before 24 Nov 2026) succeeded or is running. Publish runs it in the `resolve` job, before any build, and again right before that upload step. On a real run it fails if RAS was already released today, or if either source cannot be read. On a dry run it only reports, and the upload step is skipped (dry runs prepare descriptors in a separate step), so a dry run never counts as a release. There is no override input.
+Never release a second update of RAS on the same day. `scripts/same_day_guard.mjs` (tests: `node --test scripts/same_day_guard.test.mjs`, run by Verify) checks the calendar day in Africa/Tunis against the CurseForge project's files and this repository's earlier Publish runs whose `Upload CurseForge` step (called `Publish/resume verified binaries with per-loader dependencies` before 24 Nov 2026) succeeded or is running. Publish runs it in the `resolve` job, before any build, and again right before that upload step. On a real run it fails if RAS was already released today, or if either source cannot be read. On a dry run it only reports, and the upload step is skipped (dry runs prepare descriptors in a separate step), so a dry run never counts as a release. There is no override input for Publish.
+
+## Finishing a release that stopped partway
+
+**Finish release** (`finish-release.yml`, run from main) uploads the missing files of the current version with main's publisher, using the exact JARs its Publish run built. Give it `version`, `source_run_id` (the Publish run that built the JARs) and `receipt_run_id` (the latest Publish run with the upload journal), first with `preflight_only: true`. It refuses to run if the release sources changed since the tag, or if an earlier Finish release run already uploaded for that version; use that run's journal to reconcile by hand. Never run Publish again on that tag afterwards, because its journal would be out of date.
+
+The same-day guard lets only this same version continue on the day it started (`RESUME_VERSION` and `RESUME_COMMIT`). A different version released that day still blocks it, and both workflows count as releases for the next one.
 
 The guard needs the `CURSEFORGE_API_KEY` secret and the `CURSEFORGE_ID` repository variable, and reads earlier runs with the workflow token (`actions: read`). Because it refuses any second release that day, a recovery run after a partial upload has to wait for the next Tunis day.
 
@@ -41,7 +47,6 @@ Retain the originating Publish run's binaries and latest `release-provenance-<co
 - `source_run_id`: the original Publish run that built the complete source-bound eight-JAR set
 - `receipt_run_id`: the latest prior Publish run containing the upload journal; defaults to `source_run_id`
 - `dry_run: false`: only when authorized to complete the publication
-- `continue_past_pending_curseforge: true`: upload the remaining CurseForge files once one file of the release is verified, instead of stopping after each upload until CurseForge lists it. Files still in review keep their submitted receipt and file ID and are verified by a later recovery run; nothing is posted twice.
 
 The recovery guard checks repository, source SHA, workflow path/event, completed run state, successful real build jobs and immutable nonexpired artifact digests before downloading. It examines all prior job attempts with bounded, complete pagination and requires the latest attempted publication receipt. Missing/unavailable receipts fail closed. Bare live job reruns or standalone restarts, including dry-runs after an earlier Publish invocation, cannot erase the journal; use an explicit recovery run. One publication concurrency group per repository (`publish-<owner>/<repo>`) serializes dry-runs and tag releases. Rebuilding different bytes under the same release filename is rejected, even when the code version is unchanged.
 
@@ -98,20 +103,13 @@ string `projectID` with HTTP 400 (errorCode 1002, "Expected Integer but got Stri
 although its documented example quotes the value. Files without required dependencies
 send no `relations` object.
 
-Two CLI recovery options remain for CurseForge:
+One CLI recovery option remains for CurseForge:
 
 - `--retry-rejected-curseforge` applies only to a CurseForge receipt that is
   `uncertain`, has no file ID, and whose diagnostic is a POST answered with an HTTP 400
   JSON object without an ID, and only while the complete live CurseForge inventory has
   no copy of that file. The receipt is first recorded as `rejected`, with that evidence,
   and then uploaded once. Every other uncertain receipt still blocks.
-- `--continue-past-pending-curseforge` (the Publish input
-  `continue_past_pending_curseforge`) lets one run upload the remaining files once at
-  least one CurseForge file of the release is verified, which proves the descriptor.
-  Uploads that are not listed yet keep their `submitted` receipt and file ID. They are
-  never posted again and are verified by a later run. Without the flag, the publisher
-  still stops after each upload until CurseForge lists it.
-
 The upload protocol remains the documented `X-Api-Token` plus multipart
 `metadata`/`file` request and top-level numeric response `id`; see the
 [official Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api)
