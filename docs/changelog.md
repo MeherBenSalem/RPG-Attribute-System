@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 5.3.0
 
 - The soulslike HUD shows your health as numbers, for example `186 / 200`, with absorption in gold after it (`+8`). On by default; turn it off with `hud_show_health_text: false` in `config/ras/display/ui.json`, and reword it with `hud.health` and `hud.health_absorption` in `texts.json`. Client-side only.
 - New `level_requirements_enabled` in `config/ras/settings.json` (on by default): set it to `false` and no tool, weapon, armor or block needs a level, whatever `items_lock.json` and `blocks_lock.json` say.
