@@ -108,8 +108,8 @@ When a locked item is hovered and `show_tooltip` is `true`, the tooltip shows gr
 
 | Item | Requires | Level |
 |------|----------|-------|
-| Diamond tools (sword, pickaxe, axe, shovel, hoe) | Attack Power (attribute 2) | 12 |
-| Netherite tools (sword, pickaxe, axe, shovel, hoe) | Attack Power (attribute 2) | 30 |
+| Diamond tools (sword, pickaxe, axe, shovel, hoe) | Attack Power (attribute 2) | 3 |
+| Netherite tools (sword, pickaxe, axe, shovel, hoe) | Attack Power (attribute 2) | 8 |
 
 **New entry format:**
 
@@ -272,7 +272,7 @@ The number of free attribute points a brand-new player starts with before any le
 
 **Performance Impact:** 🟢 None
 **Existing World Impact:** Only affects new players
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 
@@ -303,7 +303,7 @@ When `true`, dying completely resets all RPG progress — level, XP, spare point
 
 **Performance Impact:** 🟢 None
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 

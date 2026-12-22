@@ -53,7 +53,7 @@ You can reposition, scale, or disable these in `config/ras/display/overlay.json`
 
 **Additive editing.** Config files are additive: the mod only writes keys that don't exist yet. Any manual edits you make are preserved across restarts.
 
-**No restart needed for most changes.** Most settings take effect immediately. Attribute metadata changes (display names, max levels, icons) require a re-join.
+**Restart after editing.** RAS reads each config file once at startup, so restart the server (or the game) after an edit. `/ras reload mob_xp` reloads `mob_xp.json`, and `display/ui.json` and `display/texts.json` apply while the game runs.
 
 ## First Config Change
 

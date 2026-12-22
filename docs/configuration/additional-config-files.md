@@ -103,7 +103,7 @@ Multi-command:
 With 10 points: 30 health and +1 armor. Before this change, the armor command also started at 20, giving +20 armor at 0 points; worlds that relied on that get the corrected values on the next login. The Level Up screen previews each attribute with its own rate.
 
 **Systems that use it:** `AddPointsAttributeGenericProcedure.execute()`, executed via `ProcedureCommandHelper`  
-**Multiplayer impact:** Server-side only. Synced to clients for display purposes. Safe to change live.
+**Multiplayer impact:** Server-side only. Synced to clients for display purposes. Restart to apply a change.
 
 ---
 
@@ -122,7 +122,7 @@ A command executed as a one-time event when a point is allocated. Unlike `cmd_to
 Grants Absorption II for 10 seconds when a point is allocated.
 
 **Systems that use it:** `AddPointsAttributeGenericProcedure.execute()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -148,7 +148,7 @@ The tooltip text shown when hovering over the attribute in the stats GUI. Suppor
 | 7 | `§7Influences the chances of receiving better loot or triggering beneficial events` |
 
 **Systems that use it:** `ReturnAttributeTipGenericProcedure`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -182,7 +182,7 @@ Players start with 30 health instead of 20.
 > **Warning:** This value is used as the "zero point" for calculating points spent. Changing it mid-game causes incorrect point recalculation until the player respecs.
 
 **Systems that use it:** `OnPlayerSpawnProcedure.execute()`, `OnPlayerSpawnProcedure.resetAttributesToInitial()`, `LevelingService.calculateAvailablePoints()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -213,7 +213,7 @@ With `init_val_attribute: 20` and `max_level: 40`, a player can invest at most *
 Changing this mid-game does not retroactively remove points already allocated above the new cap.
 
 **Systems that use it:** `AddPointsAttributeGenericProcedure.execute()`, `AttributeManager.refreshServerConfig()`  
-**Multiplayer impact:** Server-side only. Synced to clients. Safe to change live.
+**Multiplayer impact:** Server-side only. Synced to clients. Restart to apply a change.
 
 ---
 
@@ -232,7 +232,7 @@ Fallback per-point multiplier when `cmd_to_exc` has no `[param(X)]`. When `[para
 Used only when `cmd_to_exc` omits `[param(...)]`.
 
 **Systems that use it:** `AddPointsAttributeGenericProcedure.execute()`, `OnPlayerSpawnAttributeGenericProcedure.execute()`, `OnPlayerSpawnProcedure.synchronizeAttributeState()`  
-**Multiplayer impact:** Server-side only. Synced to clients. Safe to change live.
+**Multiplayer impact:** Server-side only. Synced to clients. Restart to apply a change.
 
 ---
 
@@ -252,7 +252,7 @@ Locked attributes still exist in the config and player data — they are simply 
 ```
 
 **Systems that use it:** `DisplayLogicLockAttributeGenericProcedure`, `AttributeManager.refreshServerConfig()`  
-**Multiplayer impact:** Server-side only. Synced to clients. Safe to change live.
+**Multiplayer impact:** Server-side only. Synced to clients. Restart to apply a change.
 
 ---
 
@@ -407,7 +407,7 @@ The base VP multiplier applied to every mob kill. VP earned = `killed_entity_max
 Half VP from all kills.
 
 **Systems that use it:** `GameplayRulesProcedure.calculateKillXp()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ### `dimensions_drop_rates`
 
@@ -438,7 +438,7 @@ Add modded dimensions:
 ```
 
 **Systems that use it:** `GameplayRulesProcedure.calculateKillXp()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ### `bosses_list`, `min_drop_rate`, `max_drop_rate`
 
@@ -502,16 +502,16 @@ Format: `[item]ITEM_ID[itemEnd][attribute]ATTRIBUTE_ID[attributeEnd][level]REQUI
 
 | Item | Required Attribute | Required Level |
 |------|-------------------|----------------|
-| `minecraft:diamond_sword` | 2 (Attack Power) | 12 |
-| `minecraft:diamond_pickaxe` | 2 (Attack Power) | 12 |
-| `minecraft:diamond_axe` | 2 (Attack Power) | 12 |
-| `minecraft:diamond_shovel` | 2 (Attack Power) | 12 |
-| `minecraft:diamond_hoe` | 2 (Attack Power) | 12 |
-| `minecraft:netherite_sword` | 2 (Attack Power) | 30 |
-| `minecraft:netherite_pickaxe` | 2 (Attack Power) | 30 |
-| `minecraft:netherite_axe` | 2 (Attack Power) | 30 |
-| `minecraft:netherite_shovel` | 2 (Attack Power) | 30 |
-| `minecraft:netherite_hoe` | 2 (Attack Power) | 30 |
+| `minecraft:diamond_sword` | 2 (Attack Power) | 3 |
+| `minecraft:diamond_pickaxe` | 2 (Attack Power) | 3 |
+| `minecraft:diamond_axe` | 2 (Attack Power) | 3 |
+| `minecraft:diamond_shovel` | 2 (Attack Power) | 3 |
+| `minecraft:diamond_hoe` | 2 (Attack Power) | 3 |
+| `minecraft:netherite_sword` | 2 (Attack Power) | 8 |
+| `minecraft:netherite_pickaxe` | 2 (Attack Power) | 8 |
+| `minecraft:netherite_axe` | 2 (Attack Power) | 8 |
+| `minecraft:netherite_shovel` | 2 (Attack Power) | 8 |
+| `minecraft:netherite_hoe` | 2 (Attack Power) | 8 |
 
 **Example:**
 ```json
@@ -541,7 +541,7 @@ Format: `[item]ITEM_ID[itemEnd][attribute]ATTRIBUTE_ID[attributeEnd][level]REQUI
 Master toggle. `level_requirements_enabled: false` in `settings.json` turns it off too, together with the item locks. When `true`, players cannot break blocks in `blocks_list` unless their RPG level meets the requirement.
 
 **Systems that use it:** `GameplayRulesProcedure.shouldCancelBlockBreak()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ### `show_feedback`
 
@@ -552,7 +552,7 @@ Master toggle. `level_requirements_enabled: false` in `settings.json` turns it o
 
 When `true`, players attempting to break a locked block see a message in the action bar indicating the required level.
 
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ### `blocks_list`
 
@@ -582,7 +582,7 @@ Format: `[block]BLOCK_ID[blockEnd][level]REQUIRED_LEVEL[levelEnd]`
 ```
 
 **Systems that use it:** `GameplayRulesProcedure.getRequiredBlockLevel()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -600,7 +600,7 @@ Format: `[block]BLOCK_ID[blockEnd][level]REQUIRED_LEVEL[levelEnd]`
 Master toggle. When `true`, players receive rewards (commands executed) when they reach configured levels.
 
 **Systems that use it:** `CheckLevelupRewardsProcedure.execute()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ### `rewards`
 
@@ -670,7 +670,7 @@ The `PERCENTAGE` is a whole number (1–100). On each level-up, **each entry is 
 | 2% | `give @p minecraft:netherite_axe 1` |
 
 **Systems that use it:** `CheckLevelupRewardsProcedure.execute()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -700,7 +700,7 @@ The `PERCENTAGE` is a whole number (1–100). On each level-up, **each entry is 
 
 Master toggle for the **combat stats display sections** in the stats GUI. Set to `false` to hide the combat stats section entirely.
 
-**Multiplayer impact:** Client-side display. Safe to change live.
+**Multiplayer impact:** Client-side display. Restart to apply a change.
 
 ---
 
@@ -759,7 +759,7 @@ Anchor values:
 | `BR` | Bottom Right |
 
 **Systems that use it:** `LevelOverlayRenderer.render()`  
-**Multiplayer impact:** Client-side only. Safe to change live.
+**Multiplayer impact:** Client-side only. Restart to apply a change.
 
 ---
 

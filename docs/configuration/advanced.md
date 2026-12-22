@@ -34,7 +34,7 @@ Controls whether RAS adds missing configuration keys to existing config files.
 
 ### Description
 
-When `strict_config_mode` is `true` (default), RAS only writes config keys when the config file does not yet exist. Once a file exists, no new keys are added — manual edits are preserved exactly.
+When `strict_config_mode` is `true` (default), RAS only writes config keys when the config file does not yet exist. Once a file exists, keys you deleted are not put back and your values are never changed. One exception: keys that a new release adds to `settings.json` are added once, on the first start after the update (5.3.0+). `config_version` in that file records it; leave it as it is.
 
 When `false`, RAS adds any missing keys to existing files, ensuring all default options are present.
 
@@ -52,7 +52,7 @@ When `false`, RAS adds any missing keys to existing files, ensuring all default 
 
 | Mode | New File Created | Existing File |
 |------|-----------------|---------------|
-| `true` (default) | All defaults are written | No keys are added — your edits are preserved |
+| `true` (default) | All defaults are written | Your edits are preserved. Only keys new in a release are added to `settings.json`, once |
 | `false` | All defaults are written | Missing keys are added with defaults — existing values preserved |
 
 ### Recommended Values

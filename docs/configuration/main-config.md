@@ -25,7 +25,7 @@ If lowered below a player's current level, the player will not lose levels but w
 ```
 
 **Systems that use it:** `LevelingService.getMaxLevel()`, `LevelingService.recalculateDisplayFields()`  
-**Multiplayer impact:** Server-side only. Safe to change live. Requires re-join for level recalculation.
+**Multiplayer impact:** Server-side only. Restart to apply a change. Requires re-join for level recalculation.
 
 ---
 
@@ -45,7 +45,7 @@ Controls how many levels the Tome of Ascension item grants when used. The item's
 Each Tome of Ascension grants 5 levels.
 
 **Systems that use it:** `OrbOfLevelingProcedureProcedure.execute()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -67,7 +67,7 @@ Players get 2 attribute points per level.
 Changing mid-game affects only future level-ups. Existing points are not recalculated unless the player performs a respec.
 
 **Systems that use it:** `LevelingService.grantLevelPoints()`, `LevelingService.calculateAvailablePoints()`, `LevelingService.respec()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -88,7 +88,7 @@ With this enabled, players can only gain XP through `/ras xp`, `/ras set xp`, or
 ```
 
 **Systems that use it:** `GameplayRulesProcedure.handleEntityKill()` — exits immediately if true.  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -106,7 +106,7 @@ One switch for every requirement on tools, weapons, armor and blocks (5.3.0+). `
 "level_requirements_enabled": false
 ```
 
-A `settings.json` from before 5.3.0 has no such line, which counts as `true`. Add it yourself to turn the requirements off.
+A file without this line counts as `true`.
 
 **Systems that use it:** `LevelRequirements`  
 **Multiplayer impact:** Set it on the server and restart. Clients get it when they join.
@@ -130,12 +130,12 @@ When `true`, vanilla experience orbs a player picks up also count as RPG XP: min
 ```
 
 > [!NOTE]
-> Updating from before 5.2.0? With `strict_config_mode` on (the default), RAS does not add new keys to a `settings.json` you already have. Add the three lines above yourself.
+> Updated from before 5.2.0 and the keys are missing? 5.2.0 did not add them to a `settings.json` that already existed. 5.3.0 adds them on its first start; on 5.2.0, add the three lines above yourself and restart.
 
 With a rate of `1.0`, an orb worth 7 vanilla XP gives 7 RPG XP. The `+X VP` action bar message follows `show_vp_inaction_bar`.
 
 **Systems that use it:** `VanillaXpConversion.onOrbPickup()` (NeoForge and Forge: `PlayerXpEvent.PickupXp`; Fabric: the orb's pickup)  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -178,7 +178,7 @@ When `true`, all RPG progress is completely reset when a player dies — level, 
 ```
 
 **Systems that use it:** Platform-specific respawn event handlers → `LevelingService.resetProgress()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -299,7 +299,7 @@ If set below `max_player_level`, it becomes the effective cap.
 Level 1 requires 200 XP.
 
 **Systems that use it:** `LevelingService.getXpRequiredForLevel()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -318,7 +318,7 @@ Level 1 requires 200 XP.
 ```
 
 **Systems that use it:** `LevelingService.getScaleForLevel()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -340,7 +340,7 @@ Level 1 requires 200 XP.
 ```
 
 **Systems that use it:** `LevelingService.getScaleForLevel()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -366,7 +366,7 @@ If a level has an explicit entry here, it takes priority over the scale-based cu
 Levels 1, 10, 50, and 100 have fixed XP costs; all others use the curve.
 
 **Systems that use it:** `LevelingService.getExplicitXpRequirement()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -387,7 +387,7 @@ Uses reflection to call `getOwner()` / `getOwnerUUID()` on the killing entity. D
 ```
 
 **Systems that use it:** `GameplayRulesProcedure.resolveXpOwner()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -408,7 +408,7 @@ The objective only takes the below-name and player-list spots if no other scoreb
 ```
 
 **Systems that use it:** `LevelDisplay.update()`, called whenever a player's stats are synced  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -430,7 +430,7 @@ With `shared_xp_percentage: 50` and `shared_xp_radius: 16`:
 ```
 
 **Systems that use it:** `GameplayRulesProcedure.grantSharedXp()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -449,7 +449,7 @@ The block radius (squared distance check) within which players receive shared XP
 ```
 
 **Systems that use it:** `GameplayRulesProcedure.grantSharedXp()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -468,7 +468,7 @@ The percentage of the killer's VP that goes into the shared pool. The killer ret
 ```
 75% of kill XP is shared; killer keeps 25%.
 
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 
@@ -489,7 +489,7 @@ When `true`, VP gain from vanilla XP orbs is displayed in the action bar.
 > **Note:** The key is intentionally spelled `show_vp_inaction_bar` (no underscore after "in").
 
 **Systems that use it:** `GiveXpVanillaProcedure.execute()`  
-**Multiplayer impact:** Client-side display. Safe to change live.
+**Multiplayer impact:** Client-side display. Restart to apply a change.
 
 ---
 
@@ -507,7 +507,7 @@ Controls whether the level/XP bar overlay is rendered on the HUD.
 ```
 
 **Systems that use it:** `DisplayOverlayProcedure.execute()` → `LevelOverlayRenderer.render()`  
-**Multiplayer impact:** Client-side only. Safe to change live.
+**Multiplayer impact:** Client-side only. Restart to apply a change.
 
 ---
 
@@ -525,7 +525,7 @@ Controls whether the VP progress bar is rendered on the HUD.
 ```
 
 **Systems that use it:** `DisplayXpOverlayProcedure.execute()` → `LevelOverlayRenderer.render()`  
-**Multiplayer impact:** Client-side only. Safe to change live.
+**Multiplayer impact:** Client-side only. Restart to apply a change.
 
 ---
 
@@ -542,7 +542,7 @@ Controls whether the "You have unspent points!" indicator appears on the HUD.
 "display_points_overlay": false
 ```
 
-**Multiplayer impact:** Client-side only. Safe to change live.
+**Multiplayer impact:** Client-side only. Restart to apply a change.
 
 ---
 
@@ -560,7 +560,7 @@ Controls whether the keybind hint (book icon + key name) is shown on the HUD ove
 ```
 
 **Systems that use it:** `DisplayLogicKeybindOverlayProcedure.execute()` → `LevelOverlayRenderer.render()`  
-**Multiplayer impact:** Client-side only. Safe to change live.
+**Multiplayer impact:** Client-side only. Restart to apply a change.
 
 ---
 
@@ -593,7 +593,7 @@ The color prefix applied to numeric values in the stats UI (level, attribute val
 Stats values display in gold.
 
 **Systems that use it:** `ReturnCurrentLevelProcedure`, `ReturnExtraPointsProcedure`, `ReturnCurrentModifierProcedure`, `ReturnCurrentAttributeGenericProcedure`  
-**Multiplayer impact:** Server-side (value synced to client). Safe to change live.
+**Multiplayer impact:** Server-side (value synced to client). Restart to apply a change.
 
 ---
 
@@ -635,7 +635,7 @@ During respec, the player's total available points are recalculated as `starting
 New players start with 5 free attribute points.
 
 **Systems that use it:** `LevelingService.getStartingPoints()`, `LevelingService.calculateAvailablePoints()`, `LevelingService.resetProgress()`  
-**Multiplayer impact:** Server-side only. Safe to change live.
+**Multiplayer impact:** Server-side only. Restart to apply a change.
 
 ---
 

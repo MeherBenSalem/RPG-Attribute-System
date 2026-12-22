@@ -57,7 +57,7 @@ When disabled, the per-kill player scan is skipped entirely. On servers with 50+
 | Very Large Server (50+ players) | `false` | Per-kill scan overhead adds up |
 
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 
@@ -91,7 +91,7 @@ A radius of 16 means: `32×32 block area around the kill` (squared distance chec
 | Performance-sensitive | `0` or disable altogether |
 
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 
@@ -127,7 +127,7 @@ The reflection call is a single invocation per kill — not a scan. On servers w
 | Servers where pets seldom kill | `true` (no measurable impact) |
 
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 

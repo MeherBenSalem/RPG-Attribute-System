@@ -8,7 +8,7 @@ RPG Attribute System uses a custom JSON-based configuration system. All config f
 
 **Additive editing.** Config files only write missing keys. Manual edits you make in the JSON are preserved on restart.
 
-**No restart required for most settings.** Most settings take effect immediately on the next relevant game event. Attribute metadata changes (max level, base value) require the player to re-join or the server to restart to re-sync.
+**Restart after editing.** RAS reads each file once and keeps it, so restart the server (or the game, for display files) after a change. The exceptions are `mob_xp.json`, which `/ras reload mob_xp` reloads, and `display/ui.json` and `display/texts.json`, which apply while the game runs.
 
 ## File Locations
 
@@ -32,14 +32,14 @@ RPG Attribute System uses a custom JSON-based configuration system. All config f
 
 | Config Area | Synced to Clients | Requires Restart |
 |-------------|-------------------|------------------|
-| Global settings | No (server-only logic) | Most: No. XP curve: re-join |
-| Attribute metadata | Yes (via network packets) | Re-join to update |
-| Drop rates | No | No |
-| Item locks (`items_list`, `enabled`, `show_tooltip`) | Yes (via network packets on join) — for tooltips | Re-join after server edit |
-| Block locks | No | No |
-| Level-up rewards | No | No |
-| Display settings | No (client reads own copy) | No |
-| Overlay position | No (client-only) | No |
+| Global settings | No (server-only logic) | Yes |
+| Attribute metadata | Yes (via network packets) | Yes |
+| Drop rates | No | Yes |
+| Item locks (`items_list`, `enabled`, `show_tooltip`) | Yes (via network packets on join) — for tooltips | Yes |
+| Block locks | No | Yes |
+| Level-up rewards | No | Yes |
+| Display settings | No (client reads own copy) | Yes, except `ui.json` and `texts.json` |
+| Overlay position | No (client-only) | Yes |
 
 ## Flags Legend
 

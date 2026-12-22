@@ -47,13 +47,13 @@ RAS configuration files (`config/ras/*.json`) are **forward-compatible** across 
 When upgrading:
 
 - **Existing config files remain valid.** No manual changes are required.
-- **New config keys** introduced in an update are automatically added with their default values on next startup.
+- **New config keys** introduced in an update in `settings.json` are added once, with their default values, on the next startup (5.3.0+). A key you delete afterwards stays deleted.
 - **Deprecated keys** are automatically migrated (see [Migration](migration.md) for details on specific version transitions).
 - **Renamed keys** are migrated automatically — for example, `generic.*` attribute IDs are corrected to the modern format.
 
 ### Config Files Are Never Deleted
 
-RAS never deletes or regenerates config files. If a config file is completely missing or blank, it is recreated with defaults. If the file exists but a key is missing, that key is added only when `strict_config_mode` is `false`. A file RAS cannot read is never overwritten; the log says which line to fix.
+RAS never deletes or regenerates config files. If a config file is completely missing or blank, it is recreated with defaults. If the file exists but a key is missing, that key is added when `strict_config_mode` is `false`, or once when it is new in `settings.json` since the file was written. A file RAS cannot read is never overwritten; the log says which line to fix.
 
 ## Player Data Migration
 

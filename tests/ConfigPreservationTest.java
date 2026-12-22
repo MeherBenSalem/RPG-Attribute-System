@@ -105,6 +105,31 @@ public final class ConfigPreservationTest {
         check(six.get("max_level").getAsDouble() == 60 && six.get("lock").getAsBoolean(),
                 "a runtime write keeps edits made while the game runs");
 
+        // Updating from 5.1.x in strict mode: settings.json gains the keys added since, once, and keeps the rest.
+        Path main = directory.resolve("ras/settings.json");
+        Files.writeString(main, "{\"strict_config_mode\": true, \"max_player_level\": 80, \"my_note\": \"keep\",}");
+        Services.CONFIG.clearCache();
+        ConfigInitializer.init();
+        JsonObject updated = JsonParser.parseString(Files.readString(main)).getAsJsonObject();
+        check(updated.get("max_player_level").getAsInt() == 80 && updated.get("my_note").getAsString().equals("keep"),
+                "an update keeps edited and unknown settings");
+        check(!updated.get("vanilla_xp_conversion").getAsBoolean() && updated.get("vanilla_xp_conversion_rate").getAsDouble() == 1
+                && !updated.get("vanilla_xp_conversion_from_mob_kills").getAsBoolean()
+                && updated.get("show_level_on_nameplate").getAsBoolean()
+                && updated.get("level_requirements_enabled").getAsBoolean(), "an update adds the new settings with their defaults");
+        check(!updated.has("points_per_level"), "an update does not put an old deleted key back");
+        updated.remove("vanilla_xp_conversion_rate");
+        updated.addProperty("vanilla_xp_conversion", true);
+        Files.writeString(main, updated.toString());
+        Services.CONFIG.clearCache();
+        ConfigInitializer.init();
+        check(Files.readString(main).equals(updated.toString()), "a new setting deleted or changed after the update stays so");
+        Files.writeString(main, "{\"max_player_level\": 80 oops}");
+        Services.CONFIG.clearCache();
+        ConfigInitializer.init();
+        check(Files.readString(main).equals("{\"max_player_level\": 80 oops}"), "an unreadable settings.json is left alone");
+        Files.writeString(main, updated.toString());
+
         // UTF-8 with a BOM, as some Windows editors save it.
         Path a7 = attributes.resolve("attribute_7.json");
         byte[] body = Files.readString(a7).replace("\"max_level\": 500.0", "\"max_level\": 70.0").getBytes(StandardCharsets.UTF_8);

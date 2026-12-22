@@ -3,9 +3,11 @@
 ## Unreleased
 
 - The soulslike HUD shows your health as numbers, for example `186 / 200`, with absorption in gold after it (`+8`). On by default; turn it off with `hud_show_health_text: false` in `config/ras/display/ui.json`, and reword it with `hud.health` and `hud.health_absorption` in `texts.json`. Client-side only.
-- New `level_requirements_enabled` in `config/ras/settings.json` (on by default): set it to `false` and no tool, weapon, armor or block needs a level, whatever `items_lock.json` and `blocks_lock.json` say. A `settings.json` from an earlier version keeps working as before; add the line yourself to turn the requirements off.
+- New `level_requirements_enabled` in `config/ras/settings.json` (on by default): set it to `false` and no tool, weapon, armor or block needs a level, whatever `items_lock.json` and `blocks_lock.json` say.
 - Up to 100 attributes instead of 15: `/ras add attributes`, `/ras lock` and `/ras unlock` accept IDs 1–100. Existing attributes, spent points and saves are unchanged.
 - `/ras lock` and `/ras unlock` no longer create an empty attribute when `attribute_<id>.json` doesn't exist. They say which file is missing.
+- Fixed: settings added by an update never showed up in an existing `config/ras/settings.json`, so `vanilla_xp_conversion` and `show_level_on_nameplate` from 5.2.0 were missing for everyone who updated. The first start now adds them once with their defaults. Your values stay as they are, and a setting you delete afterwards stays deleted.
+- Fixed: the fallback label for attribute 3's total said "Total Mana Bonus" instead of "Total Attack Speed Bonus".
 
 ## 5.2.0
 

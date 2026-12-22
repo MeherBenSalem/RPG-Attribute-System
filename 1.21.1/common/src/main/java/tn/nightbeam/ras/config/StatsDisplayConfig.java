@@ -85,7 +85,7 @@ public final class StatsDisplayConfig {
         List<TotalEntry> defaults = new ArrayList<>();
         defaults.add(new TotalEntry("Total Health Bonus", List.of(1), "bonus"));
         defaults.add(new TotalEntry("Total Damage Bonus", List.of(2), "bonus"));
-        defaults.add(new TotalEntry("Total Mana Bonus", List.of(3), "bonus"));
+        defaults.add(new TotalEntry("Total Attack Speed Bonus", List.of(3), "bonus"));
         defaults.add(new TotalEntry("Total Defense Bonus", List.of(4), "bonus"));
         return defaults;
     }

@@ -80,7 +80,7 @@ Stats values display in green.
 
 **Performance Impact:** 🟢 None
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed. The value is synced from server to client.
+**Reload Requirements:** Restart the server. The value is synced from server to client.
 
 ---
 
@@ -142,7 +142,7 @@ On dedicated servers the value is synced to clients on join.
 
 **Performance Impact:** 🟢 None
 **Existing World Impact:** Applies immediately on next GUI open
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 
@@ -166,7 +166,7 @@ Bright green for positive changes.
 
 **Performance Impact:** 🟢 None
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 
@@ -190,7 +190,7 @@ Grey for neutral values.
 
 **Performance Impact:** 🟢 None
 **Existing World Impact:** Applies immediately
-**Reload Requirements:** No restart needed
+**Reload Requirements:** Restart the server
 
 ---
 
@@ -212,7 +212,7 @@ Defines the grouped attribute display sections shown on the **Statistics** tab o
 "totals": [
   "[label]Total Health Bonus[labelEnd][ids]1[idsEnd][mode]bonus[modeEnd]",
   "[label]Total Damage Bonus[labelEnd][ids]2[idsEnd][mode]bonus[modeEnd]",
-  "[label]Total Mana Bonus[labelEnd][ids]3[idsEnd][mode]bonus[modeEnd]",
+  "[label]Total Attack Speed Bonus[labelEnd][ids]3[idsEnd][mode]bonus[modeEnd]",
   "[label]Total Defense Bonus[labelEnd][ids]4[idsEnd][mode]bonus[modeEnd]"
 ]
 ```

@@ -11,6 +11,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class ConfigInitializer {
+    /**
+     * Raise this and extend {@link #addNewSettings} whenever a release adds keys to {@code settings.json}, so files
+     * from earlier releases get them once.
+     */
+    private static final int SETTINGS_VERSION = 1;
+    private static final String SETTINGS_VERSION_KEY = "config_version";
 
     public static void init() {
         createGlobalSettings();
@@ -192,6 +198,7 @@ public class ConfigInitializer {
         String file = "settings";
 
         if (!shouldPopulateConfig(dir, file)) {
+            addNewSettings(dir, file);
             return;
         }
 
@@ -309,6 +316,38 @@ public class ConfigInitializer {
         if (!Services.CONFIG.arrayKeyExists(dir, file, "debug_performance")) {
             Services.CONFIG.setBooleanValue(dir, file, "debug_performance", false);
         }
+        if (Services.CONFIG.getNumberValue(dir, file, SETTINGS_VERSION_KEY) < SETTINGS_VERSION) {
+            Services.CONFIG.setNumberValue(dir, file, SETTINGS_VERSION_KEY, SETTINGS_VERSION);
+        }
+    }
+
+    /**
+     * Strict mode never puts a deleted key back, but it also kept keys that are new in a release out of every existing
+     * file, so players who updated could not find them. Each release's new keys are added once, with the default that
+     * a missing key already means; {@code config_version} records that, so a key deleted afterwards stays deleted.
+     */
+    private static void addNewSettings(String dir, String file) {
+        if (Services.CONFIG.getNumberValue(dir, file, SETTINGS_VERSION_KEY) >= SETTINGS_VERSION) {
+            return;
+        }
+        // 5.2.0
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "vanilla_xp_conversion")) {
+            Services.CONFIG.setBooleanValue(dir, file, "vanilla_xp_conversion", false);
+        }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "vanilla_xp_conversion_rate")) {
+            Services.CONFIG.setNumberValue(dir, file, "vanilla_xp_conversion_rate", 1.0);
+        }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "vanilla_xp_conversion_from_mob_kills")) {
+            Services.CONFIG.setBooleanValue(dir, file, "vanilla_xp_conversion_from_mob_kills", false);
+        }
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "show_level_on_nameplate")) {
+            Services.CONFIG.setBooleanValue(dir, file, "show_level_on_nameplate", true);
+        }
+        // 5.3.0
+        if (!Services.CONFIG.arrayKeyExists(dir, file, "level_requirements_enabled")) {
+            Services.CONFIG.setBooleanValue(dir, file, "level_requirements_enabled", true);
+        }
+        Services.CONFIG.setNumberValue(dir, file, SETTINGS_VERSION_KEY, SETTINGS_VERSION);
     }
 
     private static void createRespecConfig() {

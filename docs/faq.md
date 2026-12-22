@@ -30,7 +30,7 @@ Set `init_val_starting_level` in `config/ras/attributes/settings.json`. This gra
 
 ### Why aren't my config changes taking effect?
 
-Most settings take effect immediately. Attribute metadata changes (display names, icons, max levels, lock states) require a re-join or server restart because they're synced to clients on login. See [Configuration Overview](configuration/overview.md) for the server authority table.
+RAS reads each config file once at startup, so restart the server (or the game) after an edit. `/ras reload mob_xp` reloads `mob_xp.json`, and `display/ui.json` and `display/texts.json` apply while the game runs. See [Configuration Overview](configuration/overview.md) for the server authority table.
 
 ### Can I copy my config between servers?
 
@@ -97,13 +97,13 @@ VP is RAS's internal XP currency (stored in player NBT). Vanilla XP is Minecraft
 
 ### How do I turn off all level requirements for tools and blocks?
 
-Set `"level_requirements_enabled": false` in `config/ras/settings.json` (5.3.0+) and restart. No tool, weapon, armor or block needs a level any more. If your `settings.json` is from an earlier version the line isn't there yet, so add it yourself.
+Set `"level_requirements_enabled": false` in `config/ras/settings.json` (5.3.0+) and restart. No tool, weapon, armor or block needs a level any more. The first start on 5.3.0 adds the line to a `settings.json` from an earlier version.
 
 In every version you can also set `"enabled": false` in `config/ras/items_lock.json` (tools, weapons, armor) and in `config/ras/blocks_lock.json` (blocks).
 
 ### Why can't I use my diamond sword?
 
-Item locking is enabled by default. Diamond tools require Attack Power level 12. Check `config/ras/items_lock.json` for all lock settings, or set `enabled` to `false` to disable.
+Item locking is enabled by default. Diamond tools need an Attack Power value of 3 and netherite tools 8. Check `config/ras/items_lock.json` for all lock settings, or set `enabled` to `false` to disable.
 
 ### Modded weapons lock but show no requirement tooltip — why?
 

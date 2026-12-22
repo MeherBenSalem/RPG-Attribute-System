@@ -1,5 +1,6 @@
 package tn.nightbeam.ras;
 
+import com.google.gson.JsonObject;
 import java.nio.file.*;
 import java.util.*;
 import net.minecraft.world.entity.*;
@@ -47,7 +48,12 @@ public final class GameplayRegressionTest {
         Files.writeString(directory.resolve("ras/stats_display.json"),importedStats);
         Files.writeString(directory.resolve("ras/mob_xp.json"),importedMob);
         ConfigInitializer.init();
-        check(Files.readString(settings).equals(importedSettings), "imported strict settings preserved");
+        String upgraded=Files.readString(settings);
+        check(upgraded.startsWith(importedSettings.substring(0,importedSettings.length()-1)+","),"imported strict settings keep every value and unknown key");
+        check(upgraded.contains("\"vanilla_xp_conversion\":false") && upgraded.contains("\"level_requirements_enabled\":true")
+                && !upgraded.contains("max_player_level"),"imported strict settings gain only the keys new since they were written");
+        ConfigInitializer.init();
+        check(Files.readString(settings).equals(upgraded),"new keys are added once");
         check(Files.readString(directory.resolve("ras/droprate.json")).equals(importedDrop), "imported rates and loader-specific boss item-drop fields preserved");
         check(Files.readString(directory.resolve("ras/stats_display.json")).equals(importedStats), "imported custom stats labels/colors preserved");
         check(Files.readString(directory.resolve("ras/mob_xp.json")).equals(importedMob), "imported mob unknown keys preserved");
@@ -281,7 +287,10 @@ public final class GameplayRegressionTest {
         Services.CONFIG.setBooleanValue("ras","items_lock","enabled",true);
         Services.CONFIG.setBooleanValue("ras","blocks_lock","enabled",true);
         Services.CONFIG.setStringArray("ras","blocks_lock","blocks_list",List.of("[block]minecraft:stone[blockEnd][level]12[levelEnd]"));
-        check(!Services.CONFIG.arrayKeyExists("ras","settings","level_requirements_enabled"),"imported settings have no switch");
+        JsonObject settings=ConfigFiles.readObject(Services.CONFIG.getConfigDirectory().resolve("ras/settings.json"));
+        settings.remove("level_requirements_enabled");
+        Files.writeString(Services.CONFIG.getConfigDirectory().resolve("ras/settings.json"),settings.toString());
+        check(!Services.CONFIG.arrayKeyExists("ras","settings","level_requirements_enabled"),"switch deleted from settings");
         check(LevelRequirements.itemsEnabled() && LevelRequirements.blocksEnabled(),"missing switch keeps requirements on");
         check(GameplayRulesProcedure.shouldCancelBlockBreak(stone,miner),"missing switch still blocks the break");
         Services.CONFIG.setBooleanValue("ras","settings","level_requirements_enabled",false);
